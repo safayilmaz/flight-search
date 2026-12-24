@@ -42,6 +42,17 @@ jobs:
           global-json-file: api/global.json
       - run: dotnet format --verify-no-changes
       - run: dotnet build
+      - run: dotnet tool restore
+      # Sets up the temporary database like the live one, then checks what each user can do.
+      - name: Check the rights of the database users
+        run: |
+          psql --file ../infra/database/roles.sql
+          dotnet ef database update --project src/Flights.Api --no-build
+          psql --file ../infra/database/check-rights.sql
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          ConnectionStrings__Flights: Host=localhost;Database=postgres;Username=flights_migrator
       - run: dotnet test --no-build
         env:
           TEST_ConnectionStrings__Flights: Host=localhost;Username=postgres
