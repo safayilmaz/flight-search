@@ -1,6 +1,6 @@
 # Flight search demo
 
-This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API with a health check and a web app with one page.
+This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API with a health check, a program that creates sample flights and a web app with one page.
 
 ## Run the API
 
@@ -32,14 +32,22 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
 Remove-Variable plain, secure
 ```
 
-Last, create the `flights` database in the `api` folder:
+Next, create the `flights` database in the `api` folder:
 
 ```
 dotnet tool restore
 dotnet ef database update --project src/Flights.Api
 ```
 
-It has two tables and 15 airports, but no flights yet. Run the second command again when there is a new migration.
+It has two tables and 15 airports. Run the second command again when there is a new migration.
+
+Last, add the sample flights. This command also runs in the `api` folder:
+
+```
+dotnet run --project src/Flights.Generator
+```
+
+It adds flights for today and the next 332 days. Run it again on another day to add the new days, update prices and seats, and delete flights older than 30 days.
 
 ### Run the API tests
 
