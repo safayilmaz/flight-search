@@ -11,4 +11,7 @@ public class Airport
     public required string Country { get; init; }
 
     public required string TimeZone { get; init; }
+
+    public DateTimeOffset ToLocalTime(DateTimeOffset time) =>
+        TimeZoneInfo.ConvertTime(time, TimeZoneInfo.FindSystemTimeZoneById(TimeZone));
 }
