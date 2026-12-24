@@ -119,6 +119,15 @@ jobs:
           global-json-file: api/global.json
       - run: dotnet publish src/Flights.Api --configuration Release
         working-directory: api
+      - run: dotnet tool restore
+        working-directory: api
+      # Only this step can read the password of the migration user.
+      - name: Update the live database
+        run: dotnet ef database update --project src/Flights.Api --configuration Release --no-build
+        working-directory: api
+        env:
+          ConnectionStrings__Flights: ${{ secrets.MIGRATION_CONNECTION_STRING }}
+          PGSSLROOTCERT: ${{ github.workspace }}/infra/database/supabase-ca.crt
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
