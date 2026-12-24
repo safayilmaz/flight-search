@@ -13,7 +13,26 @@ dotnet run --project src/Flights.Api
 
 Then open http://localhost:5080/health. It should say `Healthy`.
 
-To run the tests, use `dotnet test` in the `api` folder.
+### Run the API tests
+
+The tests need PostgreSQL 17 on your computer. They create their own temporary database and delete it at the end.
+
+First create a database user for this project. The command asks for a new password for `flights_dev` and then for the password of `postgres`. Use only letters and digits in the new password. On Windows, `createuser` is in `C:\Program Files\PostgreSQL\17\bin`.
+
+```
+createuser --username=postgres --createdb --pwprompt flights_dev
+```
+
+Then save the connection string with `dotnet user-secrets`, which keeps it outside the repository. Run these PowerShell lines one by one in `api/src/Flights.Api`:
+
+```powershell
+$secure = Read-Host "flights_dev password" -AsSecureString
+$plain = [System.Net.NetworkCredential]::new('', $secure).Password
+@{ 'ConnectionStrings:Flights' = "Host=localhost;Database=flights;Username=flights_dev;Password=$plain" } | ConvertTo-Json | dotnet user-secrets set
+Remove-Variable plain, secure
+```
+
+Now run `dotnet test` in the `api` folder.
 
 ## Run the web app
 
