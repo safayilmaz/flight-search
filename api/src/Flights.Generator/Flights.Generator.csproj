@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Flights.Api/Flights.Api.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/Flights.Api/Flights.Api.csproj" />
+    <Project Path="src/Flights.Generator/Flights.Generator.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Flights.Api.Tests/Flights.Api.Tests.csproj" />

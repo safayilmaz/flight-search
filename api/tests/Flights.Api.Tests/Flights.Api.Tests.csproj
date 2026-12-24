@@ -10,5 +10,6 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Flights.Api/Flights.Api.csproj" />
+    <ProjectReference Include="../../src/Flights.Generator/Flights.Generator.csproj" />
   </ItemGroup>
 </Project>
