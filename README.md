@@ -13,9 +13,9 @@ dotnet run --project src/Flights.Api
 
 Then open http://localhost:5080/health. It should say `Healthy`.
 
-### Run the API tests
+### Set up the database
 
-The tests need PostgreSQL 17 on your computer. They create their own temporary database and delete it at the end.
+You need PostgreSQL 17 on your computer. The API starts without it, but the tests need it.
 
 First create a database user for this project. The command asks for a new password for `flights_dev` and then for the password of `postgres`. Use only letters and digits in the new password. On Windows, `createuser` is in `C:\Program Files\PostgreSQL\17\bin`.
 
@@ -32,7 +32,18 @@ $plain = [System.Net.NetworkCredential]::new('', $secure).Password
 Remove-Variable plain, secure
 ```
 
-Now run `dotnet test` in the `api` folder.
+Last, create the `flights` database in the `api` folder:
+
+```
+dotnet tool restore
+dotnet ef database update --project src/Flights.Api
+```
+
+It has two tables and 15 airports, but no flights yet. Run the second command again when there is a new migration.
+
+### Run the API tests
+
+Run `dotnet test` in the `api` folder. The tests create their own temporary databases and delete them at the end, so they never change `flights`.
 
 ## Run the web app
 

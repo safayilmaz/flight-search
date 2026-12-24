@@ -10,15 +10,19 @@ public sealed class TestDatabase : IAsyncLifetime
 {
     private readonly string _connectionString = CreateConnectionString();
 
-    public FlightsDbContext CreateContext() =>
-        new(new DbContextOptionsBuilder<FlightsDbContext>().UseNpgsql(_connectionString).Options);
+    public FlightsDbContext CreateContext()
+    {
+        var options = new DbContextOptionsBuilder<FlightsDbContext>();
+        FlightsDbContext.Configure(options, _connectionString);
+        return new FlightsDbContext(options.Options);
+    }
 
     public async ValueTask InitializeAsync()
     {
         try
         {
             await using var context = CreateContext();
-            await context.Database.EnsureCreatedAsync(TestContext.Current.CancellationToken);
+            await context.Database.MigrateAsync(TestContext.Current.CancellationToken);
         }
         catch
         {
@@ -39,7 +43,8 @@ public sealed class TestDatabase : IAsyncLifetime
     {
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<FlightsDbContext>()
-            .AddEnvironmentVariables()
+            // The API does not read variables with this prefix, so CI can also test it without a connection string.
+            .AddEnvironmentVariables("TEST_")
             .Build();
         var connectionString = configuration.GetConnectionString("Flights")
             ?? throw new InvalidOperationException("The connection string 'Flights' is missing. The README explains how to set it.");
