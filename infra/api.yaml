@@ -22,6 +22,11 @@ Resources:
       Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/flight-search-api
       MemorySize: 512
       Timeout: 15
+      Environment:
+        Variables:
+          # The encrypted parameter with the connection string. The API reads it when it starts.
+          ConnectionStringParameter: /flight-search/api/connection-string
+          PGSSLROOTCERT: /var/task/supabase-ca.crt
       # AWS refuses a reservation that leaves less than 100 for the rest of the account.
       ReservedConcurrentExecutions:
         !If [
