@@ -71,3 +71,49 @@ jobs:
           echo "$SHA256  $RUNNER_TEMP/betterleaks.tar.gz" | sha256sum --check
           tar -xzf "$RUNNER_TEMP/betterleaks.tar.gz" -C "$RUNNER_TEMP" betterleaks
       - run: $RUNNER_TEMP/betterleaks git --redact
+
+  deploy:
+    needs: [api, web, secrets]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    # A newer deployment waits. It never cancels the one that is running.
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: api/global.json
+      - run: dotnet publish src/Flights.Api --configuration Release
+        working-directory: api
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+      - name: Update the AWS stack
+        env:
+          PACKAGES_BUCKET: ${{ vars.AWS_PACKAGES_BUCKET }}
+        run: |
+          aws cloudformation package --template-file infra/api.yaml --s3-bucket "$PACKAGES_BUCKET" --output-template-file "$RUNNER_TEMP/api.yaml"
+          aws cloudformation deploy --template-file "$RUNNER_TEMP/api.yaml" --stack-name flight-search-api
+      # The first request after a deployment has to start the API, so one failed request is not an error.
+      - name: Wait until the API is healthy
+        run: |
+          url="$(aws cloudformation describe-stacks --stack-name flight-search-api --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)health"
+          for attempt in {1..5}; do
+            if [ "$(curl --fail --silent --show-error --max-time 30 "$url")" = "Healthy" ]; then
+              echo "Healthy on attempt $attempt"
+              exit 0
+            fi
+            echo "Attempt $attempt failed"
+            sleep 5
+          done
+          exit 1
