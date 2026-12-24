@@ -1,0 +1,38 @@
+name: Update flights
+
+on:
+  schedule:
+    # Every day in UTC. At the start of an hour GitHub is busy and can start a job late or skip it.
+    - cron: "23 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A second run waits for the first one.
+concurrency:
+  group: update-flights
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: api/global.json
+      - run: dotnet build src/Flights.Generator --configuration Release
+      # Only this step can read the password of the generator user.
+      - name: Update the flights in the live database
+        run: dotnet run --project src/Flights.Generator --configuration Release --no-build
+        env:
+          ConnectionStrings__Flights: ${{ secrets.GENERATOR_CONNECTION_STRING }}
+          PGSSLROOTCERT: ${{ github.workspace }}/infra/database/supabase-ca.crt

@@ -15,6 +15,6 @@ The airline is made up, so there are no real flights to show. A fixed list of fl
 
 ## Consequences
 
-- The program has to run every day. There is no schedule for it yet.
+- The program has to run every day. A scheduled GitHub Actions workflow does this.
 - Prices change in five steps, when fewer than 60, 30, 14, 7 and 3 days are left.
 - After 46 daily runs in a test there were about 26,000 flights. They took about 6 MB with the indexes, so size is not a problem.
