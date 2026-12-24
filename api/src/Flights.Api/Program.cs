@@ -3,6 +3,7 @@ using Amazon.SimpleSystemsManagement.Model;
 using Flights.Api;
 using Flights.Api.Data;
 using Flights.Api.Features.Airports;
+using Flights.Api.Features.Flights;
 using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +17,8 @@ if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
     builder.Configuration["ConnectionStrings:Flights"] = response.Parameter.Value;
 }
 
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
 builder.Services.AddRequestLimit();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
@@ -32,11 +35,16 @@ builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 
 var app = builder.Build();
 
-// CORS comes first, so that the web app can also read a 429 answer.
+// Errors and unknown addresses also answer with Problem Details.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+// CORS comes before the limit, so that the web app can also read a 429 answer.
 app.UseCors();
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 app.MapAirports();
+app.MapFlights();
 
 app.Run();

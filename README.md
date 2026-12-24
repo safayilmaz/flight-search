@@ -1,6 +1,6 @@
 # Flight search demo
 
-This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports, a program that creates sample flights and a web app with one page.
+This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights and a web app with one page.
 
 ## Run the API
 
@@ -50,6 +50,8 @@ dotnet run --project src/Flights.Generator
 It adds flights for today and the next 332 days. Run it again on another day to add the new days, update prices and seats, and delete flights older than 30 days.
 
 Now start the API again and open http://localhost:5080/api/airports?query=oslo. It should show Oslo Airport.
+
+You can also search for flights. Change the date to a day in the next 330 days: http://localhost:5080/api/flights?from=OSL&to=HEL&date=2027-02-01&passengers=2
 
 ### Run the API tests
 
