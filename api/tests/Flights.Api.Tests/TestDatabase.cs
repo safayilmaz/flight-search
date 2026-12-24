@@ -8,12 +8,12 @@ namespace Flights.Api.Tests;
 
 public sealed class TestDatabase : IAsyncLifetime
 {
-    private readonly string _connectionString = CreateConnectionString();
+    public string ConnectionString { get; } = CreateConnectionString();
 
     public FlightsDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<FlightsDbContext>();
-        FlightsDbContext.Configure(options, _connectionString);
+        FlightsDbContext.Configure(options, ConnectionString);
         return new FlightsDbContext(options.Options);
     }
 
