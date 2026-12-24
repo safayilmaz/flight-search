@@ -1,6 +1,17 @@
+using Amazon.SimpleSystemsManagement;
+using Amazon.SimpleSystemsManagement.Model;
 using Flights.Api.Data;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Only infra/api.yaml sets this name, so the API needs an AWS account only on Lambda.
+if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
+{
+    using var parameterStore = new AmazonSimpleSystemsManagementClient();
+    var response = await parameterStore.GetParameterAsync(
+        new GetParameterRequest { Name = parameterName, WithDecryption = true });
+    builder.Configuration["ConnectionStrings:Flights"] = response.Parameter.Value;
+}
 
 builder.Services.AddHealthChecks();
 

@@ -42,6 +42,17 @@ jobs:
           global-json-file: api/global.json
       - run: dotnet format --verify-no-changes
       - run: dotnet build
+      - run: dotnet tool restore
+      # Sets up the temporary database like the live one, then checks what each user can do.
+      - name: Check the rights of the database users
+        run: |
+          psql --file ../infra/database/roles.sql
+          dotnet ef database update --project src/Flights.Api --no-build
+          psql --file ../infra/database/check-rights.sql
+        env:
+          PGHOST: localhost
+          PGUSER: postgres
+          ConnectionStrings__Flights: Host=localhost;Database=postgres;Username=flights_migrator
       - run: dotnet test --no-build
         env:
           TEST_ConnectionStrings__Flights: Host=localhost;Username=postgres
@@ -108,6 +119,15 @@ jobs:
           global-json-file: api/global.json
       - run: dotnet publish src/Flights.Api --configuration Release
         working-directory: api
+      - run: dotnet tool restore
+        working-directory: api
+      # Only this step can read the password of the migration user.
+      - name: Update the live database
+        run: dotnet ef database update --project src/Flights.Api --configuration Release --no-build
+        working-directory: api
+        env:
+          ConnectionStrings__Flights: ${{ secrets.MIGRATION_CONNECTION_STRING }}
+          PGSSLROOTCERT: ${{ github.workspace }}/infra/database/supabase-ca.crt
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}

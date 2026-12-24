@@ -11,7 +11,7 @@ I also wanted to get some hands-on experience with AWS.
 - The web app runs on Vercel. Vercel makes Next.js, so there is almost nothing to set up.
 - The API runs on AWS Lambda. It has a ready .NET 10 runtime and a million free requests every month.
 - The API gets its address from a Lambda function URL. API Gateway has better rate limits, but it costs money later and needs more setup.
-- The database will run on Supabase. I use it only as a PostgreSQL server.
+- The database runs on Supabase. I use it only as a PostgreSQL server.
 
 The AWS resources are in two CloudFormation templates in `infra/`. GitHub Actions deploys the API from `main` after all checks pass. It signs in with OpenID Connect, so there is no AWS key in GitHub.
 
