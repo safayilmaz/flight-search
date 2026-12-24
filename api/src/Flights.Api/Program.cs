@@ -1,6 +1,9 @@
 using Amazon.SimpleSystemsManagement;
 using Amazon.SimpleSystemsManagement.Model;
+using Flights.Api;
 using Flights.Api.Data;
+using Flights.Api.Features.Airports;
+using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +17,11 @@ if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
 }
 
 builder.Services.AddHealthChecks();
+builder.Services.AddRequestLimit();
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
+    .WithMethods(HttpMethods.Get)
+    .WithExposedHeaders(HeaderNames.RetryAfter)));
 
 // Without a connection string the API still starts. Only a request that needs the database fails.
 builder.Services.AddDbContext<FlightsDbContext>(options =>
@@ -24,6 +32,11 @@ builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 
 var app = builder.Build();
 
+// CORS comes first, so that the web app can also read a 429 answer.
+app.UseCors();
+app.UseRateLimiter();
+
 app.MapHealthChecks("/health");
+app.MapAirports();
 
 app.Run();
