@@ -16,16 +16,20 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
     [MemberData(nameof(WrongConnectionStrings.All), MemberType = typeof(WrongConnectionStrings))]
     public async Task Is_not_shown_in_errors_or_logs(string connectionString)
     {
+        var cancellationToken = TestContext.Current.CancellationToken;
         using var logs = new LogCollector();
         using var api = factory.WithWebHostBuilder(builder => builder
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:Flights", connectionString)
-            .ConfigureLogging(logging => logging.SetMinimumLevel(LogLevel.Trace).AddProvider(logs)));
+            // Only a filter for one provider is stronger than the levels in appsettings.json.
+            .ConfigureLogging(logging => logging.AddProvider(logs).AddFilter<LogCollector>(null, LogLevel.Trace)));
         await using var scope = api.Services.CreateAsyncScope();
+        // The API can be ready before it has written all lines of its start.
+        await logs.HostStarted.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
 
         var error = await Assert.ThrowsAnyAsync<Exception>(async () =>
             await scope.ServiceProvider.GetRequiredService<FlightsDbContext>().Flights
-                .AnyAsync(TestContext.Current.CancellationToken));
+                .AnyAsync(cancellationToken));
 
         Assert.NotEmpty(logs.Lines);
         Assert.All(logs.Lines.Append(error.ToString()), line =>
@@ -34,7 +38,12 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
 
     private sealed class LogCollector : ILoggerProvider, ILogger
     {
+        private readonly TaskCompletionSource _hostStarted = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
         public ConcurrentQueue<string> Lines { get; } = [];
+
+        // .NET writes this line at Debug level when the start is complete.
+        public Task HostStarted => _hostStarted.Task;
 
         public ILogger CreateLogger(string categoryName) => this;
 
@@ -44,8 +53,15 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
         public bool IsEnabled(LogLevel logLevel) => true;
 
         public void Log<TState>(
-            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
-            Lines.Enqueue($"{formatter(state, exception)} {exception}");
+            LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            var message = formatter(state, exception);
+            Lines.Enqueue($"{message} {exception}");
+            if (message == "Hosting started")
+            {
+                _hostStarted.TrySetResult();
+            }
+        }
 
         public void Dispose()
         {
