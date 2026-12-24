@@ -1,5 +1,6 @@
 using Amazon.SimpleSystemsManagement;
 using Amazon.SimpleSystemsManagement.Model;
+using Flights.Api;
 using Flights.Api.Data;
 using Microsoft.Net.Http.Headers;
 
@@ -15,6 +16,7 @@ if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
 }
 
 builder.Services.AddHealthChecks();
+builder.Services.AddRequestLimit();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
     .WithMethods(HttpMethods.Get)
@@ -29,7 +31,9 @@ builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 
 var app = builder.Build();
 
+// CORS comes first, so that the web app can also read a 429 answer.
 app.UseCors();
+app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
 
