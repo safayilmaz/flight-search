@@ -1,0 +1,58 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: The flight search API. GitHub Actions updates it on every deployment.
+
+Parameters:
+  ReservedConcurrency:
+    Type: String
+    Default: ""
+    Description: Highest number of requests at the same time. Empty means the limit of the account.
+    AllowedPattern: ^[0-9]*$
+
+Conditions:
+  HasReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrency, ""]]
+
+Resources:
+  Api:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: flight-search-api
+      Runtime: dotnet10
+      Handler: Flights.Api
+      Code: ../api/src/Flights.Api/bin/Release/net10.0/publish
+      Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/flight-search-api
+      MemorySize: 512
+      Timeout: 15
+      # AWS refuses a reservation that leaves less than 100 for the rest of the account.
+      ReservedConcurrentExecutions:
+        !If [
+          HasReservedConcurrency,
+          !Ref ReservedConcurrency,
+          !Ref AWS::NoValue,
+        ]
+
+  ApiUrl:
+    Type: AWS::Lambda::Url
+    Properties:
+      TargetFunctionArn: !GetAtt Api.Arn
+      AuthType: NONE
+
+  # A public function URL needs both permissions.
+  AllowPublicUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt Api.Arn
+      Action: lambda:InvokeFunctionUrl
+      Principal: "*"
+      FunctionUrlAuthType: NONE
+
+  AllowInvokeThroughUrl:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt Api.Arn
+      Action: lambda:InvokeFunction
+      Principal: "*"
+      InvokedViaFunctionUrl: true
+
+Outputs:
+  ApiUrl:
+    Value: !GetAtt ApiUrl.FunctionUrl
