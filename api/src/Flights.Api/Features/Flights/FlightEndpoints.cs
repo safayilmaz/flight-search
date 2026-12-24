@@ -8,8 +8,12 @@ public static class FlightEndpoints
 {
     private const int PageSize = 20;
 
-    public static void MapFlights(this IEndpointRouteBuilder endpoints) =>
+    public static void MapFlights(this IEndpointRouteBuilder endpoints)
+    {
         endpoints.MapGet("/api/flights", SearchAsync);
+        // The pattern stops characters that PostgreSQL does not accept, like %00.
+        endpoints.MapGet("/api/flights/{id:regex(^[A-Z0-9-]+$):maxlength(20)}", GetAsync);
+    }
 
     private static async Task<Results<Ok<FlightPage>, ValidationProblem>> SearchAsync(
         [AsParameters] FlightRequest request,
@@ -33,5 +37,19 @@ public static class FlightEndpoints
 
         return TypedResults.Ok(new FlightPage(
             [.. flights.Select(flight => FlightResponse.Create(flight, airports))], query.Page, PageSize, totalCount));
+    }
+
+    private static async Task<Results<Ok<FlightResponse>, NotFound>> GetAsync(
+        string id, FlightsDbContext database, CancellationToken cancellationToken)
+    {
+        var flight = await database.Flights.AsNoTracking()
+            .SingleOrDefaultAsync(flight => flight.Id == id, cancellationToken);
+        if (flight is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var airports = await database.Airports.AsNoTracking().ToListAsync(cancellationToken);
+        return TypedResults.Ok(FlightResponse.Create(flight, airports));
     }
 }

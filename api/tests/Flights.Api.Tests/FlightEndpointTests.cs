@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Flights.Api.Features.Flights;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -51,15 +52,18 @@ public sealed class FlightEndpointTests(WebApplicationFactory<Program> factory, 
     public void Dispose() => _api.Dispose();
 
     [Fact]
-    public async Task Returns_a_flight_with_local_times()
+    public async Task Returns_a_flight_with_local_times_in_the_search_and_in_the_details()
     {
         await AddAsync(CreateFlight(
             "ZZ101-2027-07-15", "OSL", "JFK", new DateTimeOffset(2027, 7, 14, 22, 30, 0, TimeSpan.Zero), minutes: 485, price: 412.50m, seats: 2));
 
         var search = await GetAsync("/api/flights?from=osl&to=jfk&date=2027-07-15&passengers=3");
+        var details = await GetAsync("/api/flights/ZZ101-2027-07-15");
 
         Assert.Equal(HttpStatusCode.OK, search.Status);
         AssertJson($$"""{ "items": [{{SummerFlight}}], "page": 1, "pageSize": 20, "totalCount": 1 }""", search.Body);
+        Assert.Equal(HttpStatusCode.OK, details.Status);
+        AssertJson(SummerFlight, details.Body);
     }
 
     [Fact]
@@ -102,6 +106,27 @@ public sealed class FlightEndpointTests(WebApplicationFactory<Program> factory, 
         Assert.Equal(
             ["from", "to", "passengers", "page", "sort"],
             body.GetProperty("errors").EnumerateObject().Select(error => error.Name));
+    }
+
+    [Theory]
+    [InlineData("ZZ999-2027-07-15")]
+    [InlineData("ZZ101-2027-07-15-and-more")]
+    public async Task Answers_404_when_there_is_no_flight_with_the_ID(string id)
+    {
+        var (status, body) = await GetAsync($"/api/flights/{id}");
+
+        Assert.Equal(HttpStatusCode.NotFound, status);
+        Assert.Equal(404, body.GetProperty("status").GetInt32());
+    }
+
+    [Fact]
+    public async Task Answers_404_for_a_character_that_PostgreSQL_does_not_accept()
+    {
+        // HttpClient cannot send this path, but Lambda passes it on.
+        var context = await _api.Server.SendAsync(
+            context => context.Request.Path = "/api/flights/\0", TestContext.Current.CancellationToken);
+
+        Assert.Equal(StatusCodes.Status404NotFound, context.Response.StatusCode);
     }
 
     private async Task AddAsync(params Flight[] flights)
