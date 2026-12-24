@@ -1,6 +1,7 @@
 using Amazon.SimpleSystemsManagement;
 using Amazon.SimpleSystemsManagement.Model;
 using Flights.Api.Data;
+using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -14,6 +15,10 @@ if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
 }
 
 builder.Services.AddHealthChecks();
+builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
+    .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
+    .WithMethods(HttpMethods.Get)
+    .WithExposedHeaders(HeaderNames.RetryAfter)));
 
 // Without a connection string the API still starts. Only a request that needs the database fails.
 builder.Services.AddDbContext<FlightsDbContext>(options =>
@@ -23,6 +28,8 @@ builder.Services.AddDbContext<FlightsDbContext>(options =>
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 
 var app = builder.Build();
+
+app.UseCors();
 
 app.MapHealthChecks("/health");
 
