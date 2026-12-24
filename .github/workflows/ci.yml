@@ -44,7 +44,7 @@ jobs:
       - run: dotnet build
       - run: dotnet test --no-build
         env:
-          ConnectionStrings__Flights: Host=localhost;Username=postgres
+          TEST_ConnectionStrings__Flights: Host=localhost;Username=postgres
 
   web:
     runs-on: ubuntu-26.04
