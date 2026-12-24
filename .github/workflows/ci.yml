@@ -71,7 +71,9 @@ jobs:
         with:
           node-version-file: web/package.json
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            web/package-lock.json
+            tools/api-types/package-lock.json
       - run: npm ci
       - run: npm audit --audit-level=high
       - run: npm run format:check
@@ -79,6 +81,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Check that the API types are up to date
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm run check
+        working-directory: tools/api-types
 
   secrets:
     runs-on: ubuntu-26.04
@@ -117,13 +125,14 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: api/global.json
-      - run: dotnet publish src/Flights.Api --configuration Release
+      # ReadyToRun compiles the code before it goes to Lambda. Without it, the first request takes seconds longer.
+      - run: dotnet publish src/Flights.Api --configuration Release --runtime linux-x64 --no-self-contained -p:PublishReadyToRun=true
         working-directory: api
       - run: dotnet tool restore
         working-directory: api
       # Only this step can read the password of the migration user.
       - name: Update the live database
-        run: dotnet ef database update --project src/Flights.Api --configuration Release --no-build
+        run: dotnet ef database update --project src/Flights.Api --configuration Release --runtime linux-x64 --no-build
         working-directory: api
         env:
           ConnectionStrings__Flights: ${{ secrets.MIGRATION_CONNECTION_STRING }}

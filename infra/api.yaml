@@ -18,9 +18,10 @@ Resources:
       FunctionName: flight-search-api
       Runtime: dotnet10
       Handler: Flights.Api
-      Code: ../api/src/Flights.Api/bin/Release/net10.0/publish
+      Code: ../api/src/Flights.Api/bin/Release/net10.0/linux-x64/publish
       Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/flight-search-api
-      MemorySize: 512
+      # Lambda gives more CPU with more memory. The API needs it for the first request after a quiet time.
+      MemorySize: 1024
       Timeout: 15
       Environment:
         Variables:

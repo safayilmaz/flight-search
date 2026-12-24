@@ -21,6 +21,7 @@ if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddProblemDetails();
 builder.Services.AddHealthChecks();
+builder.Services.AddApiDocument();
 builder.Services.AddRequestLimit();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
@@ -49,7 +50,13 @@ app.UseCors();
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
-app.MapAirports();
-app.MapFlights();
+app.MapOpenApi();
+
+// Every endpoint in this group can also answer with these errors.
+var endpoints = app.MapGroup("")
+    .ProducesProblem(StatusCodes.Status429TooManyRequests)
+    .ProducesProblem(StatusCodes.Status500InternalServerError);
+endpoints.MapAirports();
+endpoints.MapFlights();
 
 app.Run();
