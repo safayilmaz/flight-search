@@ -4,6 +4,7 @@ using Flights.Api;
 using Flights.Api.Data;
 using Flights.Api.Features.Airports;
 using Flights.Api.Features.Flights;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,7 +29,11 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
 
 // Without a connection string the API still starts. Only a request that needs the database fails.
 builder.Services.AddDbContext<FlightsDbContext>(options =>
-    FlightsDbContext.Configure(options, builder.Configuration.GetConnectionString("Flights")));
+{
+    FlightsDbContext.Configure(options, builder.Configuration.GetConnectionString("Flights"));
+    // The database can close an open connection while Lambda waits for the next request.
+    options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 2));
+});
 
 // Lambda function URLs send the same events as an API Gateway HTTP API. Outside Lambda this does nothing.
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
