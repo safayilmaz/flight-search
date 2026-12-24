@@ -2,6 +2,7 @@ using Amazon.SimpleSystemsManagement;
 using Amazon.SimpleSystemsManagement.Model;
 using Flights.Api;
 using Flights.Api.Data;
+using Flights.Api.Features.Airports;
 using Microsoft.Net.Http.Headers;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -36,5 +37,6 @@ app.UseCors();
 app.UseRateLimiter();
 
 app.MapHealthChecks("/health");
+app.MapAirports();
 
 app.Run();
