@@ -93,6 +93,33 @@ test("works with only a keyboard", async ({ page }) => {
   await expect(page).toHaveURL(`${results}&sort=departure`);
 });
 
+test("suggests other searches when there are no flights", async ({ page }) => {
+  await page.goto(`/?from=HEL&to=TOS&date=${date}&passengers=1`);
+  await expect(
+    page.getByRole("heading", { name: "No flights found" }),
+  ).toBeVisible();
+
+  await page.getByRole("link", { name: "Oslo to Helsinki" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Oslo to Helsinki" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Flight" }).first(),
+  ).toBeVisible();
+});
+
+test("tries again after the API was down", async ({ page }) => {
+  await page.route("**/api/flights?*", (route) => route.abort());
+  await page.goto(results);
+  await expect(page.getByText("Something went wrong")).toBeVisible();
+
+  await page.unroute("**/api/flights?*");
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(
+    page.getByRole("link", { name: "Flight" }).first(),
+  ).toBeVisible();
+});
+
 test("has no accessibility problems", async ({ page }) => {
   await page.goto("/");
   await expectNoViolations(page);
