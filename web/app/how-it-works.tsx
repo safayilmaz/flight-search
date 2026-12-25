@@ -140,11 +140,11 @@ export function HowItWorks() {
         <p className="mt-3">These run for every change:</p>
         <ul className="mt-3 grid list-disc gap-2 pl-5 marker:text-muted">
           <li>
-            More than 140 tests check the API with a real PostgreSQL database.
+            More than 150 tests check the API with a real PostgreSQL database.
           </li>
           <li>
-            About 20 tests use the website in a real browser, also on a phone
-            screen and with only a keyboard.
+            More than 20 tests use the website in a real browser, also on a
+            phone screen and with only a keyboard.
           </li>
           <li>An accessibility scan with axe checks the pages.</li>
           <li>

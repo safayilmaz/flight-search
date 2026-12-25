@@ -66,21 +66,36 @@ export function getSearchAddress(search: Trip, path = "/") {
   return `${path}?${query}`;
 }
 
+export function getDirections({ returnDate, ...search }: Trip): Search[] {
+  if (returnDate === undefined) {
+    return [search];
+  }
+
+  const { from, to } = search;
+  return [search, { ...search, from: to, to: from, date: returnDate }];
+}
+
+// No count: the flights of this day are still loading
 export function Summary({
   title,
   date,
   count,
   isShared,
+  isFirst,
   hasPriceNote,
 }: {
   title: string;
   date: string;
-  count: number;
+  count: number | undefined;
   isShared: boolean;
+  isFirst: boolean;
   hasPriceNote: boolean;
 }) {
   const isMissing = count === 0 && isShared;
-  let text = `${count} ${count === 1 ? "flight" : "flights"} on ${formatDay(date)}.`;
+  let text =
+    count === undefined
+      ? `${formatDay(date)}.`
+      : `${count} ${count === 1 ? "flight" : "flights"} on ${formatDay(date)}.`;
   if (isMissing) {
     text = "Try another date or route.";
   } else if (count === 0) {
@@ -94,7 +109,10 @@ export function Summary({
       <h2 className="text-2xl font-bold tracking-tight">
         {isMissing ? "No flights found" : title}
       </h2>
-      <p className="mt-1 text-muted">{text}</p>
+      {/* Always two lines on a phone, so the days below never move */}
+      <p className={`mt-1 text-muted ${isFirst ? "max-sm:min-h-12" : ""}`}>
+        {text}
+      </p>
     </>
   );
 }
@@ -146,6 +164,16 @@ export function formatDay(time: string) {
   });
 }
 
+export function addDays(date: string, count: number) {
+  const day = new Date(date);
+  if (Number.isNaN(day.getTime())) {
+    return "";
+  }
+
+  day.setUTCDate(day.getUTCDate() + count);
+  return day.toISOString().slice(0, 10);
+}
+
 export function formatDuration({ departsAt, arrivesAt }: Flight) {
   const minutes = (Date.parse(arrivesAt) - Date.parse(departsAt)) / 60_000;
   const hours = Math.floor(minutes / 60);
@@ -154,7 +182,10 @@ export function formatDuration({ departsAt, arrivesAt }: Flight) {
     .join(" ");
 }
 
-export function formatPrice({ price, currency }: Flight, passengers = 1) {
+export function formatPrice(
+  { price, currency }: Pick<Flight, "price" | "currency">,
+  passengers = 1,
+) {
   return (price * passengers).toLocaleString("en-GB", {
     style: "currency",
     currency,

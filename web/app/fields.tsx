@@ -80,6 +80,14 @@ export function loadAirports() {
   return airportRequest;
 }
 
+export function useAirports() {
+  const [airports, setAirports] = useState(loadedAirports);
+  useEffect(() => {
+    loadAirports().then(setAirports);
+  }, []);
+  return airports;
+}
+
 // The same rules as AirportSearch in the API, but one letter is enough. The API already sorts by city.
 export function filterAirports(airports: Airport[], text: string) {
   const start = simplify(text);
@@ -135,13 +143,9 @@ export function AirportFields({
   to: string;
   errors: Record<string, string[]>;
 }) {
-  const [airports, setAirports] = useState(loadedAirports);
+  const airports = useAirports();
   const [values, setValues] = useState({ from, to });
   const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    loadAirports().then(setAirports);
-  }, []);
 
   function swap() {
     const swapped = { from: values.to, to: values.from };
