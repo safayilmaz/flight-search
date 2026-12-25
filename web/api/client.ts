@@ -1,11 +1,39 @@
-import type { components, paths } from "./schema";
+// Written by hand. Change them together with the API.
+export type Airport = {
+  iataCode: string;
+  name: string;
+  city: string;
+  country: string;
+  timeZone: string;
+};
 
-type Schemas = components["schemas"];
+export type Flight = {
+  id: string;
+  flightNumber: string;
+  from: Airport;
+  to: Airport;
+  departsAt: string;
+  arrivesAt: string;
+  price: number;
+  currency: string;
+  seatsAvailable: number;
+};
 
-export type Airport = Schemas["Airport"];
-export type Flight = Schemas["FlightResponse"];
-export type FlightPage = Schemas["FlightPage"];
-export type FlightSearch = paths["/api/flights"]["get"]["parameters"]["query"];
+export type FlightPage = {
+  items: Flight[];
+  page: number;
+  pageSize: number;
+  totalCount: number;
+};
+
+export type FlightSearch = {
+  from: string;
+  to: string;
+  date: string;
+  passengers?: number;
+  sort?: "price" | "departure" | "duration";
+  page?: number;
+};
 
 export class ApiError extends Error {
   constructor(
@@ -60,7 +88,6 @@ async function readFieldErrors(response: Response) {
     return {};
   }
 
-  const problem: Schemas["HttpValidationProblemDetails"] =
-    await response.json();
+  const problem: { errors?: Record<string, string[]> } = await response.json();
   return problem.errors ?? {};
 }

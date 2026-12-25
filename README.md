@@ -59,19 +59,6 @@ You can also search for flights. Change the date to a day in the next 330 days: 
 
 Run `dotnet test` in the `api` folder. The tests create their own temporary databases and delete them at the end, so they never change `flights`.
 
-### Change the API
-
-The API describes itself at http://localhost:5080/openapi/v1.json. The repository has a copy in `api/openapi.json`, and the web app gets its TypeScript types from it. When you change an endpoint, a test fails until the copy is up to date. CI also checks the types.
-
-1. Start the API and save the address above as `api/openapi.json`.
-2. Create the types again. You need Node.js 24.15 or a later 24 version.
-
-```
-cd tools/api-types
-npm install
-npm run generate
-```
-
 ## Run the web app
 
 You need Node.js 24.15 or a later 24 version. Start the API first.

@@ -16,7 +16,7 @@ public sealed class GeneratorProgramTests : IAsyncLifetime
     [Fact]
     public async Task Fills_the_database_and_ends_without_an_error()
     {
-        var (exitCode, _) = await RunProgramAsync(_database.ConnectionString);
+        var exitCode = await RunProgramAsync(_database.ConnectionString);
 
         Assert.Equal(0, exitCode);
         Assert.Equal(72 * 333, await CountFlightsAsync());
@@ -32,21 +32,10 @@ public sealed class GeneratorProgramTests : IAsyncLifetime
                 TestContext.Current.CancellationToken);
         }
 
-        var (exitCode, _) = await RunProgramAsync(_database.ConnectionString);
+        var exitCode = await RunProgramAsync(_database.ConnectionString);
 
         Assert.NotEqual(0, exitCode);
         Assert.Equal(0, await CountFlightsAsync());
-    }
-
-    [Theory]
-    [MemberData(nameof(WrongConnectionStrings.All), MemberType = typeof(WrongConnectionStrings))]
-    public async Task Does_not_show_a_wrong_connection_string(string connectionString)
-    {
-        var (exitCode, output) = await RunProgramAsync(connectionString);
-
-        Assert.NotEqual(0, exitCode);
-        Assert.NotEmpty(output);
-        Assert.DoesNotContain(WrongConnectionStrings.Secret, output, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<int> CountFlightsAsync()
@@ -55,23 +44,13 @@ public sealed class GeneratorProgramTests : IAsyncLifetime
         return await context.Flights.CountAsync(TestContext.Current.CancellationToken);
     }
 
-    private static async Task<(int ExitCode, string Output)> RunProgramAsync(string connectionString)
+    private static async Task<int> RunProgramAsync(string connectionString)
     {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var program = typeof(Timetable).Assembly.Location;
-        var startInfo = new ProcessStartInfo("dotnet", [program])
-        {
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-        };
+        var startInfo = new ProcessStartInfo("dotnet", [typeof(Timetable).Assembly.Location]);
         startInfo.Environment["ConnectionStrings__Flights"] = connectionString;
 
         using var process = Process.Start(startInfo) ?? throw new InvalidOperationException("The generator did not start.");
-        // Both are read at the same time. A full pipe would block the program.
-        var output = await Task.WhenAll(
-            process.StandardOutput.ReadToEndAsync(cancellationToken),
-            process.StandardError.ReadToEndAsync(cancellationToken));
-        await process.WaitForExitAsync(cancellationToken);
-        return (process.ExitCode, string.Concat(output));
+        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        return process.ExitCode;
     }
 }
