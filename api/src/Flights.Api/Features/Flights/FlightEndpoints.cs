@@ -10,19 +10,9 @@ public static class FlightEndpoints
 
     public static void MapFlights(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/flights", SearchAsync)
-            .WithTags("Flights")
-            .WithSummary("Search the flights of one day")
-            .AddOpenApiOperationTransformer((operation, _, _) =>
-            {
-                FlightRequest.Describe(operation);
-                return Task.CompletedTask;
-            });
+        endpoints.MapGet("/api/flights", SearchAsync);
         // The pattern stops characters that PostgreSQL does not accept, like %00.
-        endpoints.MapGet("/api/flights/{id:regex(^[A-Z0-9-]+$):maxlength(20)}", GetAsync)
-            .WithTags("Flights")
-            .WithSummary("Get one flight")
-            .ProducesProblem(StatusCodes.Status404NotFound);
+        endpoints.MapGet("/api/flights/{id:regex(^[A-Z0-9-]+$):maxlength(20)}", GetAsync);
     }
 
     private static async Task<Results<Ok<FlightPage>, ValidationProblem>> SearchAsync(

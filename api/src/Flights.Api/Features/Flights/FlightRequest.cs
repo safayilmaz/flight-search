@@ -1,7 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Flights.Api.Features.Airports;
-using Microsoft.OpenApi;
 
 namespace Flights.Api.Features.Flights;
 
@@ -43,7 +42,7 @@ public record FlightRequest(string? From, string? To, string? Date, string? Pass
         }
         else if (to == from)
         {
-            errors["to"] = ["Use a different airport than the departure airport."];
+            errors["to"] = ["Choose a different airport."];
         }
 
         if (!DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
@@ -52,7 +51,7 @@ public record FlightRequest(string? From, string? To, string? Date, string? Pass
         }
         else if (from is not null && !IsInRange(date, from, now))
         {
-            errors["date"] = [$"Use a date from today to {MaxDaysAhead} days ahead. Today is the date at the departure airport."];
+            errors["date"] = [$"Choose a date in the next {MaxDaysAhead} days."];
         }
 
         if (!TryParseNumber(Passengers, MaxPassengers, out var passengers))
@@ -78,39 +77,6 @@ public record FlightRequest(string? From, string? To, string? Date, string? Pass
         query = new FlightQuery(from, to, date, passengers, sort, page);
         return true;
     }
-
-    public static void Describe(OpenApiOperation operation)
-    {
-        operation.DescribeParameter("from", "IATA code of the departure airport, like OSL.", AirportCode(), isRequired: true);
-        operation.DescribeParameter("to", "IATA code of the arrival airport, like HEL.", AirportCode(), isRequired: true);
-        operation.DescribeParameter(
-            "date",
-            $"Local date at the departure airport, from today to {MaxDaysAhead} days ahead.",
-            new OpenApiSchema { Type = JsonSchemaType.String, Format = "date" },
-            isRequired: true);
-        operation.DescribeParameter(
-            "passengers", "Flights with enough seats for all passengers come first.", NumberUpTo(MaxPassengers));
-        operation.DescribeParameter(
-            "sort",
-            "The order of flights with the same availability.",
-            new OpenApiSchema
-            {
-                Type = JsonSchemaType.String,
-                Enum = [.. Sorts.Keys],
-                Default = DefaultSort,
-            });
-        operation.DescribeParameter("page", "The first page is 1.", NumberUpTo(MaxPage));
-    }
-
-    private static OpenApiSchema AirportCode() => new() { Type = JsonSchemaType.String, Pattern = "^[A-Za-z]{3}$" };
-
-    private static OpenApiSchema NumberUpTo(int max) => new()
-    {
-        Type = JsonSchemaType.Integer,
-        Minimum = "1",
-        Maximum = max.ToString(CultureInfo.InvariantCulture),
-        Default = 1,
-    };
 
     private static Airport? FindAirport(string? code, IReadOnlyCollection<Airport> airports)
     {

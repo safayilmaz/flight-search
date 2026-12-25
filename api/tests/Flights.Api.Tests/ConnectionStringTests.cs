@@ -12,8 +12,20 @@ namespace Flights.Api.Tests;
 public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
+    private const string Secret = "never-show-this";
+
+    public static TheoryData<string> WrongConnectionStrings { get; } =
+    [
+        // Nothing listens on port 1.
+        $"Host=127.0.0.1;Port=1;Username=nobody;Password={Secret}",
+        // The Supabase dashboard shows this format. Npgsql repeats all of it in its own error.
+        $"postgresql://nobody:{Secret}@127.0.0.1:1/postgres?pgbouncer=true",
+        // A semicolon in the password starts a new setting.
+        $"Host=127.0.0.1;Port=1;Username=nobody;Password=a;{Secret}=b",
+    ];
+
     [Theory]
-    [MemberData(nameof(WrongConnectionStrings.All), MemberType = typeof(WrongConnectionStrings))]
+    [MemberData(nameof(WrongConnectionStrings))]
     public async Task Is_not_shown_in_errors_or_logs(string connectionString)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -33,7 +45,7 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
 
         Assert.NotEmpty(logs.Lines);
         Assert.All(logs.Lines.Append(error.ToString()), line =>
-            Assert.DoesNotContain(WrongConnectionStrings.Secret, line, StringComparison.OrdinalIgnoreCase));
+            Assert.DoesNotContain(Secret, line, StringComparison.OrdinalIgnoreCase));
     }
 
     private sealed class LogCollector : ILoggerProvider, ILogger

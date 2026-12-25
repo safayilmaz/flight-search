@@ -1,6 +1,8 @@
 # Flight search demo
 
-This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights and a web app with one page.
+This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights and a web app that searches them.
+
+Try it at https://safa-flight-search.vercel.app. When nobody has used it for a while, the first search takes a few seconds, because the API has to start. The API describes itself at https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json.
 
 ## Run the API
 
@@ -57,22 +59,11 @@ You can also search for flights. Change the date to a day in the next 330 days: 
 
 Run `dotnet test` in the `api` folder. The tests create their own temporary databases and delete them at the end, so they never change `flights`.
 
-### Change the API
-
-The API describes itself at http://localhost:5080/openapi/v1.json. The repository has a copy in `api/openapi.json`, and the web app gets its TypeScript types from it. When you change an endpoint, a test fails until the copy is up to date. CI also checks the types.
-
-1. Start the API and save the address above as `api/openapi.json`.
-2. Create the types again. You need Node.js 24.15 or a later 24 version.
-
-```
-cd tools/api-types
-npm install
-npm run generate
-```
-
 ## Run the web app
 
-You need Node.js 24.15 or a later 24 version.
+You need Node.js 24.15 or a later 24 version. Start the API first.
+
+In the `web` folder, copy `.env.example` to `.env.local`. This file tells the web app where the API is. Then run:
 
 ```
 cd web

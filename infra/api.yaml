@@ -1,16 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: The flight search API. GitHub Actions updates it on every deployment.
 
-Parameters:
-  ReservedConcurrency:
-    Type: String
-    Default: ""
-    Description: Highest number of requests at the same time. Empty means the limit of the account.
-    AllowedPattern: ^[0-9]*$
-
-Conditions:
-  HasReservedConcurrency: !Not [!Equals [!Ref ReservedConcurrency, ""]]
-
 Resources:
   Api:
     Type: AWS::Lambda::Function
@@ -28,13 +18,6 @@ Resources:
           # The encrypted parameter with the connection string. The API reads it when it starts.
           ConnectionStringParameter: /flight-search/api/connection-string
           PGSSLROOTCERT: /var/task/supabase-ca.crt
-      # AWS refuses a reservation that leaves less than 100 for the rest of the account.
-      ReservedConcurrentExecutions:
-        !If [
-          HasReservedConcurrency,
-          !Ref ReservedConcurrency,
-          !Ref AWS::NoValue,
-        ]
 
   ApiUrl:
     Type: AWS::Lambda::Url

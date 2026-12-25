@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import { Figtree } from "next/font/google";
 import type { ReactNode } from "react";
+import "./globals.css";
+
+const figtree = Figtree({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: "Flight search",
@@ -8,8 +12,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={figtree.className}>
+      <body className="flex min-h-dvh flex-col bg-background text-foreground">
+        {children}
+        <footer className="mx-auto flex w-full max-w-5xl flex-wrap gap-x-6 gap-y-2 px-4 pb-8 text-sm text-muted">
+          <p>Built by Safa Yilmaz</p>
+          <a
+            href="https://github.com/safayilmaz/flight-search"
+            className="text-accent underline"
+          >
+            Source code
+          </a>
+        </footer>
+      </body>
     </html>
   );
 }
