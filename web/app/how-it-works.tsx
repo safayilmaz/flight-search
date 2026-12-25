@@ -19,15 +19,24 @@ export function HowItWorks() {
   const tryOut = [
     {
       title: "Add this connector in an AI app like Claude",
-      name: "address",
-      text: new URL("/mcp", process.env.NEXT_PUBLIC_API_URL).href,
-      style: "font-mono text-sm break-all",
+      style: "font-mono break-all",
+      boxes: [
+        ["address", new URL("/mcp", process.env.NEXT_PUBLIC_API_URL).href],
+      ],
     },
     {
-      title: "Ask a question",
-      name: "question",
-      text: "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people?",
+      title: "Ask one of these questions",
       style: "",
+      boxes: [
+        [
+          "first question",
+          "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people?",
+        ],
+        [
+          "second question",
+          "Use the flight search demo: when is the cheapest day to fly from Oslo to Tromsø next month?",
+        ],
+      ],
     },
   ];
 
@@ -84,12 +93,12 @@ export function HowItWorks() {
             width="1178"
             height="810"
             loading="lazy"
-            className="h-auto rounded-lg border border-line"
+            className="h-full w-full rounded-lg border border-line bg-screenshot object-contain"
           />
           <div className="card p-4 sm:p-6">
             <h3 className="text-lg font-bold">Try it yourself</h3>
             <ol className="mt-4 grid gap-6">
-              {tryOut.map(({ title, name, text, style }, index) => (
+              {tryOut.map(({ title, style, boxes }, index) => (
                 <li key={title}>
                   <p className="flex items-center gap-2">
                     <span
@@ -100,7 +109,9 @@ export function HowItWorks() {
                     </span>
                     {title}
                   </p>
-                  <CopyBox name={name} text={text} style={style} />
+                  {boxes.map(([name, text]) => (
+                    <CopyBox key={name} name={name} text={text} style={style} />
+                  ))}
                 </li>
               ))}
             </ol>
@@ -198,7 +209,9 @@ function CopyBox({
 
   return (
     <div className="mt-3 flex items-start gap-3 rounded-lg border border-line bg-background p-3">
-      <p className={`min-w-0 flex-1 self-center select-all ${style}`}>{text}</p>
+      <p className={`min-w-0 flex-1 self-center text-sm select-all ${style}`}>
+        {text}
+      </p>
       <button
         type="button"
         aria-label={`Copy the ${name}`}

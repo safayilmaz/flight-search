@@ -502,7 +502,7 @@ test("changes the page below the menu without the web server", async ({
   await expect(menu).toHaveAttribute("data-first");
 });
 
-test("copies the address and the question for AI apps", async ({
+test("copies the address and the questions for AI apps", async ({
   page,
   context,
 }) => {
@@ -517,9 +517,14 @@ test("copies the address and the question for AI apps", async ({
   expect(await readClipboard()).toBe("http://localhost:5080/mcp");
   await expect(copied).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Copy the question" }).click();
+  await page.getByRole("button", { name: "Copy the first question" }).click();
   await expect(copied).toHaveCount(1);
   expect(await readClipboard()).toContain("from Oslo to Bergen next Friday");
+  await expect(copied).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Copy the second question" }).click();
+  await expect(copied).toHaveCount(1);
+  expect(await readClipboard()).toContain("from Oslo to Tromsø next month");
 });
 
 test("leaves every click with a key or the middle button to the browser", async ({

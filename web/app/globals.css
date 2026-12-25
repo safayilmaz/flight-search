@@ -18,6 +18,9 @@
 
   --color-cheapest: #7fd6a8;
 
+  /* Same as the edges of claude.webp, so the picture can grow with the card next to it */
+  --color-screenshot: #181818;
+
   /* Only for the sky of the intro. */
   --color-sun: #fff1c9;
   --color-gold: #ffc45c;
