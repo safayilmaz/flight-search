@@ -145,6 +145,14 @@ namespace Flights.Api.Data.Migrations
                         },
                         new
                         {
+                            IataCode = "KUO",
+                            City = "Kuopio",
+                            Country = "Finland",
+                            Name = "Kuopio Airport",
+                            TimeZone = "Europe/Helsinki"
+                        },
+                        new
+                        {
                             IataCode = "LHR",
                             City = "London",
                             Country = "United Kingdom",
@@ -166,6 +174,38 @@ namespace Flights.Api.Data.Migrations
                             Country = "Norway",
                             Name = "Oslo Airport",
                             TimeZone = "Europe/Oslo"
+                        },
+                        new
+                        {
+                            IataCode = "OUL",
+                            City = "Oulu",
+                            Country = "Finland",
+                            Name = "Oulu Airport",
+                            TimeZone = "Europe/Helsinki"
+                        },
+                        new
+                        {
+                            IataCode = "RVN",
+                            City = "Rovaniemi",
+                            Country = "Finland",
+                            Name = "Rovaniemi Airport",
+                            TimeZone = "Europe/Helsinki"
+                        },
+                        new
+                        {
+                            IataCode = "TKU",
+                            City = "Turku",
+                            Country = "Finland",
+                            Name = "Turku Airport",
+                            TimeZone = "Europe/Helsinki"
+                        },
+                        new
+                        {
+                            IataCode = "TMP",
+                            City = "Tampere",
+                            Country = "Finland",
+                            Name = "Tampere Airport",
+                            TimeZone = "Europe/Helsinki"
                         },
                         new
                         {

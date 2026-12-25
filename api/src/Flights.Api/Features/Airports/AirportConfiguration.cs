@@ -29,9 +29,14 @@ public class AirportConfiguration : IEntityTypeConfiguration<Airport>
             Create("IST", "Istanbul Airport", "Istanbul", "Türkiye", "Europe/Istanbul"),
             Create("JFK", "John F. Kennedy International Airport", "New York", "United States", "America/New_York"),
             Create("KEF", "Keflavík International Airport", "Reykjavík", "Iceland", "Atlantic/Reykjavik"),
+            Create("KUO", "Kuopio Airport", "Kuopio", "Finland", "Europe/Helsinki"),
             Create("LHR", "Heathrow Airport", "London", "United Kingdom", "Europe/London"),
             Create("LIS", "Lisbon Airport", "Lisbon", "Portugal", "Europe/Lisbon"),
             Create("OSL", "Oslo Airport", "Oslo", "Norway", "Europe/Oslo"),
+            Create("OUL", "Oulu Airport", "Oulu", "Finland", "Europe/Helsinki"),
+            Create("RVN", "Rovaniemi Airport", "Rovaniemi", "Finland", "Europe/Helsinki"),
+            Create("TKU", "Turku Airport", "Turku", "Finland", "Europe/Helsinki"),
+            Create("TMP", "Tampere Airport", "Tampere", "Finland", "Europe/Helsinki"),
             Create("TOS", "Tromsø Airport", "Tromsø", "Norway", "Europe/Oslo"),
             Create("TRD", "Trondheim Airport", "Trondheim", "Norway", "Europe/Oslo"));
     }
