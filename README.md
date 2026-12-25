@@ -1,68 +1,34 @@
 # Flight search demo
 
-This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights, a web app that searches them and an MCP server, so that AI apps can search too.
+This is a small app that finds flights of a made-up airline. Try it at https://safa-flight-search.vercel.app.
 
-Try it at https://safa-flight-search.vercel.app. When nobody has used it for a while, the first search takes a few seconds, because the API has to start. The API describes itself at https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json.
+![The website with two flights from Oslo to Helsinki on 8 January 2027 for 2 passengers](docs/site.webp)
 
-## Run the API
+## Parts
 
-You need the .NET 10 SDK.
+| Folder | What it does | Built with |
+| --- | --- | --- |
+| `web` | The website | Next.js, React, TypeScript, Tailwind CSS |
+| `web/e2e` | Tests the website in a real browser | Playwright, axe |
+| `api/src/Flights.Api` | Finds airports and flights for the website and for AI apps | .NET 10, ASP.NET Core, EF Core, PostgreSQL, MCP |
+| `api/src/Flights.Generator` | Creates the sample flights | .NET 10, EF Core |
+| `api/tests` | Tests the API and the sample flights | xUnit |
+| `infra` | Sets up AWS and the users of the live database | CloudFormation, SQL |
+| `.github/workflows` | Tests every change, updates the live API and the live flights | GitHub Actions |
 
-```
-cd api
-dotnet run --project src/Flights.Api
-```
+## How it works
 
-Then open http://localhost:5080/health. It should say `Healthy`.
+The website runs in your browser and asks the API for flights. The API checks the input and reads the flights from a PostgreSQL database. It can't change them. Its [OpenAPI description](https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json) shows what you can ask.
 
-### Set up the database
+All flights and prices are sample data. Once a day, a program adds a new day, changes prices and free seats, and deletes old flights. You can search and open a flight, but you can't book it.
 
-You need PostgreSQL 17 on your computer. The API starts without it, but the tests need it.
+The website runs on Vercel, the API on AWS Lambda and the database on Supabase. When nobody has used the API for a while, the first search takes a few seconds.
 
-First create a database user for this project. The command asks for a new password for `flights_dev` and then for the password of `postgres`. Use only letters and digits in the new password. On Windows, `createuser` is in `C:\Program Files\PostgreSQL\17\bin`.
+After a merge, GitHub Actions updates the live API, but only when all tests pass.
 
-```
-createuser --username=postgres --createdb --pwprompt flights_dev
-```
+## Use it from Claude
 
-Then save the connection string with `dotnet user-secrets`, which keeps it outside the repository. Run these PowerShell lines one by one in `api/src/Flights.Api`:
-
-```powershell
-$secure = Read-Host "flights_dev password" -AsSecureString
-$plain = [System.Net.NetworkCredential]::new('', $secure).Password
-@{ 'ConnectionStrings:Flights' = "Host=localhost;Database=flights;Username=flights_dev;Password=$plain" } | ConvertTo-Json | dotnet user-secrets set
-Remove-Variable plain, secure
-```
-
-Next, create the `flights` database in the `api` folder:
-
-```
-dotnet restore
-dotnet tool restore
-dotnet ef database update --project src/Flights.Api
-```
-
-It has two tables and 15 airports. Run the last command again when there is a new migration.
-
-Last, add the sample flights. This command also runs in the `api` folder:
-
-```
-dotnet run --project src/Flights.Generator
-```
-
-It adds flights for today and the next 332 days. Run it again on another day to add the new days, update prices and seats, and delete flights older than 30 days.
-
-Now start the API again and open http://localhost:5080/api/airports?query=oslo. It should show Oslo Airport.
-
-You can also search for flights. Change the date to a day in the next 330 days: http://localhost:5080/api/flights?from=OSL&to=HEL&date=2027-02-01&passengers=2
-
-### Run the API tests
-
-Run `dotnet test` in the `api` folder. The tests create their own temporary databases and delete them at the end, so they never change `flights`.
-
-## Use it from an AI app
-
-The API is also an MCP server. AI apps that support MCP can use its two tools, `search_airports` and `search_flights`. The tools only read, and there is no login. In Claude Code, add it with this command:
+The API is also an MCP server, so Claude and other AI apps can search the flights. They can only read, and there is no login. In Claude Code, add it with this command:
 
 ```
 claude mcp add --transport http flight-search https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/mcp
@@ -70,27 +36,78 @@ claude mcp add --transport http flight-search https://uknzjegffiw6ifbikcj3ksprh4
 
 Then ask for example: "What is the cheapest flight from Oslo to Helsinki next Friday?"
 
-To use your own API, start it and take the address http://localhost:5080/mcp.
+<!-- The picture of Claude goes here. -->
 
-## Run the web app
+## Run it on your computer
 
-You need Node.js 24.15 or a later 24 version. Start the API first.
-
-In the `web` folder, copy `.env.example` to `.env.local`. This file tells the web app where the API is. Then run:
+You need the .NET 10 SDK, PostgreSQL 17 and Node.js 24.15 or a later 24 version. Then get the code:
 
 ```
-cd web
+git clone https://github.com/safayilmaz/flight-search.git
+cd flight-search
+```
+
+### 1. Create the database
+
+Use PowerShell for this part. On Windows, first tell it where the PostgreSQL programs are:
+
+```powershell
+$env:Path += ";C:\Program Files\PostgreSQL\17\bin"
+```
+
+Create a database user for this project. The command asks twice for a new password for `flights_dev`, and then for the password of `postgres`. Use only letters and digits in the new password.
+
+```powershell
+createuser --username=postgres --createdb --pwprompt flights_dev
+```
+
+Save the connection string with `dotnet user-secrets`, which keeps it outside the repository. Run these lines one by one and type the password of `flights_dev` again:
+
+```powershell
+cd api
+$secure = Read-Host "flights_dev password" -AsSecureString
+$plain = [System.Net.NetworkCredential]::new('', $secure).Password
+@{ 'ConnectionStrings:Flights' = "Host=localhost;Database=flights;Username=flights_dev;Password=$plain" } | ConvertTo-Json | dotnet user-secrets set --project src/Flights.Api
+Remove-Variable plain, secure
+```
+
+Stay in the `api` folder. Create the database and add the sample flights:
+
+```
+dotnet restore
+dotnet tool restore
+dotnet ef database update --project src/Flights.Api
+dotnet run --project src/Flights.Generator
+```
+
+The third command first shows a `fail` line, because the database `flights` does not exist yet. That is normal. It creates the database and ends with `Done.`
+
+The last command adds flights for today and the next 332 days. Run it again on another day to add the new days.
+
+### 2. Start the API
+
+Run this in the `api` folder:
+
+```
+dotnet run --project src/Flights.Api
+```
+
+Then open http://localhost:5080/api/airports?query=oslo. It should show Oslo Airport.
+
+### 3. Start the website
+
+Open a second terminal in the `web` folder:
+
+```
+cp .env.example .env.local
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000.
+Then open http://localhost:3000. The file `.env.local` tells the website where the API is.
 
-To run the tests, use `npm test` in the `web` folder.
+## Tests
 
-There are also tests that use the web app in a real browser. They need the `flights` database with its sample flights. They build the web app and start it themselves, so stop `npm run dev` first. The first command downloads the browser and is needed only once:
-
-```
-npx playwright install chromium
-npm run test:e2e
-```
+- `dotnet test` in the `api` folder. It needs the database user from step 1. The tests create their own databases and delete them at the end.
+- `npm test` in the `web` folder.
+- `npm run test:e2e` in the `web` folder. It uses the website in a real browser and needs the sample flights. It builds and starts the website itself, so stop `npm run dev` first. Run `npx playwright install chromium` once before the first time.
