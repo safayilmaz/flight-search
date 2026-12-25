@@ -11,6 +11,7 @@
   --color-on-red: #ffffff;
   --color-accent: #f4808a;
   --color-line: rgba(255, 255, 255, 0.1);
+  --color-card: #1c1719;
   --color-control: #7e7276;
   --color-error: #f5b942;
 
@@ -45,6 +46,8 @@
 
   --animate-aurora: aurora 26s ease-in-out infinite alternate;
 
+  --animate-flight: flight 5s infinite backwards;
+
   @keyframes aurora {
     from {
       translate: -1.5rem 0;
@@ -52,6 +55,35 @@
     }
     to {
       translate: 1.5rem 0;
+    }
+  }
+
+  /* A plane in the diagram and its trail, which is a dash on the same route. The curves fit together, so the speed never jumps: slow at the start, slower before the API. */
+  @keyframes flight {
+    from {
+      offset-distance: 0%;
+      stroke-dashoffset: 33;
+      animation-timing-function: cubic-bezier(0.333, 0, 0.667, 0.333);
+    }
+    31.3% {
+      offset-distance: 27.91%;
+      stroke-dashoffset: 5.09;
+      animation-timing-function: cubic-bezier(0.333, 0.436, 0.667, 0.769);
+    }
+    42.68% {
+      offset-distance: 43.41%;
+      stroke-dashoffset: -10.41;
+      animation-timing-function: cubic-bezier(0.333, 0.231, 0.667, 0.564);
+    }
+    69.22% {
+      offset-distance: 79.59%;
+      stroke-dashoffset: -46.59;
+      animation-timing-function: linear;
+    }
+    99.18%,
+    to {
+      offset-distance: 133%;
+      stroke-dashoffset: -100;
     }
   }
 
@@ -167,7 +199,7 @@
 @utility card {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #151315, #1c1719, #26191c);
+  background: linear-gradient(135deg, #151315, var(--color-card), #26191c);
 }
 
 /* Everything that can be pressed answers at once. On a card, only the link counts. */
@@ -197,6 +229,12 @@
 
 @utility night {
   background: linear-gradient(#050a14, #0b1626 30%, #14263c 48%);
+}
+
+/* The way of the plane in the diagram, the same as in how-it-works.tsx. Without motion, the plane rests in the first part of it. */
+@utility route {
+  offset-path: path("M83 54v60a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v222");
+  offset-distance: 26%;
 }
 
 /* Everything in the intro grows out of the point where the plane comes from. */

@@ -301,6 +301,48 @@ test("does not wait for the web server", async ({ page }) => {
   await expect(flight).toBeVisible();
 });
 
+test("changes the page below the menu without the web server", async ({
+  page,
+}) => {
+  const menu = page.getByRole("navigation");
+  const demo = menu.getByRole("link", { name: "Demo" });
+  const howItWorks = menu.getByRole("link", { name: "How it works" });
+  const heading = page.getByRole("heading", { level: 1 });
+  await page.goto("/how-it-works");
+  await expect(page).toHaveTitle("How it works");
+  await expect(getSkip(page)).toBeHidden();
+  await expect(howItWorks).toHaveAttribute("aria-current", "page");
+  await menu.evaluate((element) => element.setAttribute("data-first", ""));
+  await page.route(
+    ({ port }) => port === "3000",
+    () => {},
+  );
+
+  await demo.click();
+  await expect(page).toHaveURL("/");
+  await expect(heading).toHaveText("Flight search");
+  await expect(getSkip(page)).toBeHidden();
+  await expect(demo).toHaveAttribute("aria-current", "page");
+  await expect(howItWorks).not.toHaveAttribute("aria-current");
+
+  await howItWorks.click();
+  await expect(heading).toHaveText("How it works");
+  await page.goBack();
+  await expect(heading).toHaveText("Flight search");
+  await expect(heading).toBeFocused();
+  await expect(menu).toHaveAttribute("data-first");
+});
+
+test("copies the address for AI apps", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/how-it-works");
+  await page.getByRole("button", { name: "Copy" }).click();
+  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+    "http://localhost:5080/mcp",
+  );
+});
+
 test("leaves every click with a key or the middle button to the browser", async ({
   page,
   context,
@@ -375,6 +417,12 @@ test("has no accessibility problems", async ({ page }) => {
 
   await flight.click();
   await expect(page.getByText("for 2 passengers")).toBeVisible();
+  await expectNoViolations(page);
+
+  await page.goto("/how-it-works");
+  await expect(
+    page.getByRole("heading", { name: "How it works" }),
+  ).toBeVisible();
   await expectNoViolations(page);
 
   for (const address of ["/flights/unknown", "/unknown"]) {
@@ -477,6 +525,9 @@ test.describe("the intro", () => {
     await expect(getSkip(page)).toBeHidden();
     expect(await countMotions()).toBe(0);
     await page.getByRole("combobox", { name: "From" }).click();
+    await page.getByRole("link", { name: "How it works" }).click();
+    await expect(page.getByText("You search")).toBeVisible();
+    expect(await countMotions()).toBe(0);
 
     const context = await browser.newContext({ javaScriptEnabled: false });
     const withoutScripts = await context.newPage();

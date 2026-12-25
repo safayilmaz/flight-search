@@ -50,7 +50,7 @@ export function Intro() {
       return;
     }
 
-    const page = document.querySelectorAll<HTMLElement>("main, footer");
+    const page = document.querySelectorAll<HTMLElement>("nav, main, footer");
     page.forEach((element) => (element.inert = true));
     const onKeyDown = ({ key }: KeyboardEvent) => {
       if (key === "Escape") {

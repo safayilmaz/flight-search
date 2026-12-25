@@ -780,6 +780,12 @@ test("looks for the flight again and shows the plane for 600 ms", async () => {
   ).toBeDefined();
 });
 
+test("shows AI apps the address of the API that the site uses", async () => {
+  await openPage("/how-it-works");
+
+  expect(screen.getByText("https://api.example.com/mcp")).toBeDefined();
+});
+
 test("allows only our own scripts and requests to the API", () => {
   const [first, second] = [1, 2].map(
     () =>

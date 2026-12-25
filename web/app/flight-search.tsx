@@ -22,6 +22,8 @@ import {
   Summary,
   type Trip,
   getSearchAddress,
+  pageStyle,
+  primaryStyle,
   secondaryStyle,
 } from "./flight-results";
 import { Intro, wait } from "./intro";
@@ -169,8 +171,8 @@ export function FlightSearch({
   return (
     <>
       {!search && <Intro />}
-      <main className="mx-auto w-full max-w-5xl grow px-4 py-10 sm:py-16">
-        <div className="min-h-47 sm:min-h-48">
+      <main className={pageStyle}>
+        <div className="min-h-39 sm:min-h-42">
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
             Flight search
           </h1>
@@ -202,7 +204,7 @@ export function FlightSearch({
             ref={searchButton}
             type="submit"
             data-pressed={isSearching || undefined}
-            className="press mt-2 h-12 rounded-lg border border-transparent bg-red px-6 font-bold text-on-red group-invalid:pointer-events-none group-invalid:border-control group-invalid:bg-transparent group-invalid:text-muted hover:bg-red-hover active:bg-red-pressed data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
+            className={`${primaryStyle} mt-2 border border-transparent group-invalid:pointer-events-none group-invalid:border-control group-invalid:bg-transparent group-invalid:text-muted data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7`}
           >
             {isSearching ? "Searching…" : "Search flights"}
           </button>

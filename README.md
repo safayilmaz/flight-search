@@ -34,11 +34,11 @@ The API is also an MCP server, so Claude and other AI apps can search the flight
 claude mcp add --transport http flight-search https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/mcp
 ```
 
-Then ask for example: "Use the flight search demo: what is the cheapest flight from Oslo to Bergen on 8 January for two people, and what are the other options that day?"
+Then ask for example: "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people, and what are the other options that day?"
 
-![Claude names the cheapest flight from Oslo to Bergen and lists the three other flights](docs/claude.webp)
+![Claude names the cheapest flight from Oslo to Bergen and lists the three other flights](web/public/claude.webp)
 
-The website shows the same flights for this search.
+The website shows the same flights for the search in the picture.
 
 ## Run it on your computer
 
