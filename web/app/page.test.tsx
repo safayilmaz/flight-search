@@ -8,8 +8,10 @@ import {
   within,
 } from "@testing-library/react";
 import axe from "axe-core";
+import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Airport, Flight } from "../api/client";
+import { proxy } from "../proxy";
 import FlightPage from "./flights/[id]/page";
 import HomePage from "./page";
 
@@ -407,4 +409,18 @@ test("offers to try again when the flight does not load", async () => {
   expect(screen.getByText(/Something went wrong/)).toBeDefined();
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   await expectNoViolations(container);
+});
+
+test("allows only our own scripts and requests to the API", () => {
+  const [first, second] = [1, 2].map(
+    () =>
+      proxy(new NextRequest("https://example.com/")).headers.get(
+        "Content-Security-Policy",
+      ) ?? "",
+  );
+
+  expect(first).toContain("connect-src 'self' https://api.example.com;");
+  expect(first).toMatch(/script-src 'self' 'nonce-[\w-]{36}';/);
+  expect(first).not.toContain("unsafe");
+  expect(first).not.toBe(second);
 });
