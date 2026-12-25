@@ -333,14 +333,24 @@ test("changes the page below the menu without the web server", async ({
   await expect(menu).toHaveAttribute("data-first");
 });
 
-test("copies the address for AI apps", async ({ page, context }) => {
+test("copies the address and the question for AI apps", async ({
+  page,
+  context,
+}) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/how-it-works");
-  await page.getByRole("button", { name: "Copy" }).click();
-  await expect(page.getByRole("button", { name: "Copied" })).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "http://localhost:5080/mcp",
-  );
+  const copied = page.getByRole("status").filter({ hasText: "Copied" });
+  const readClipboard = () =>
+    page.evaluate(() => navigator.clipboard.readText());
+
+  await page.getByRole("button", { name: "Copy the address" }).click();
+  await expect(copied).toHaveCount(1);
+  expect(await readClipboard()).toBe("http://localhost:5080/mcp");
+  await expect(copied).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Copy the question" }).click();
+  await expect(copied).toHaveCount(1);
+  expect(await readClipboard()).toContain("from Oslo to Bergen next Friday");
 });
 
 test("leaves every click with a key or the middle button to the browser", async ({
