@@ -649,7 +649,28 @@ test("shows the errors of the API next to their fields", async () => {
     "Too late.",
   ]);
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Oslo to Helsinki" })).toBeDefined();
   await expectNoViolations(container);
+});
+
+test("needs both airports before it searches", async () => {
+  answerFlights(pageOf(flight));
+  await openPage();
+  const button = screen.getByRole("button", { name: "Search flights" });
+  const type = (name: string, value: string) => {
+    const field = screen.getByRole("combobox", { name });
+    fireEvent.change(field, { target: { value } });
+    fireEvent.blur(field);
+  };
+
+  fireEvent.click(button);
+  type("From", "oslo");
+  fireEvent.click(button);
+  expect(window.location.search).toBe("");
+
+  type("To", "new york");
+  fireEvent.click(button);
+  expect(window.location.search).toContain("from=OSL&to=JFK");
 });
 
 test.each([
@@ -757,6 +778,12 @@ test("looks for the flight again and shows the plane for 600 ms", async () => {
   expect(
     screen.getByRole("heading", { name: "Oslo to New York" }),
   ).toBeDefined();
+});
+
+test("shows AI apps the address of the API that the site uses", async () => {
+  await openPage("/how-it-works");
+
+  expect(screen.getByText("https://api.example.com/mcp")).toBeDefined();
 });
 
 test("allows only our own scripts and requests to the API", () => {

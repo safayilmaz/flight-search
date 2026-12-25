@@ -17,6 +17,12 @@ const sorts = [
   { sort: "departure", title: "Earliest departure" },
 ] as const;
 
+export const pageStyle =
+  "mx-auto w-full max-w-5xl grow px-4 pt-4 pb-10 sm:pt-8 sm:pb-16";
+
+export const primaryStyle =
+  "press h-12 rounded-lg bg-red px-6 font-bold text-on-red hover:bg-red-hover active:bg-red-pressed";
+
 export const secondaryStyle =
   "press rounded-lg border border-control px-4 py-3 text-accent hover:border-accent active:bg-line";
 
@@ -101,7 +107,7 @@ export function NotFound({
   children: ReactNode;
 }) {
   return (
-    <div className="flex grow flex-col items-center justify-center pt-47 text-center sm:pt-48">
+    <div className="flex grow flex-col items-center justify-center pt-39 text-center sm:pt-42">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
       <p className="mt-3 text-muted">{children}</p>
       <PageLink address="/" className="press mt-6 text-accent underline">

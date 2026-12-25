@@ -10,9 +10,11 @@ import {
   formatPrice,
   getSearchAddress,
   getSeatText,
+  pageStyle,
   secondaryStyle,
 } from "./flight-results";
 import { FlightSearch, findSavedFlight } from "./flight-search";
+import { HowItWorks } from "./how-it-works";
 import { wait } from "./intro";
 import { PageLink, openAddress, useAddress } from "./navigation";
 import { Loading, planeTime } from "./plane";
@@ -31,9 +33,9 @@ export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
     }
 
     // The link that had the focus is gone. On the way back, the focus returns to the flight.
-    const flightLink = [...document.links].find(
-      (link) => link.pathname === shownPath.current,
-    );
+    const flightLink = [
+      ...document.querySelectorAll<HTMLAnchorElement>("main a"),
+    ].find((link) => link.pathname === shownPath.current);
     const heading = document.querySelector("h1");
     heading?.setAttribute("tabindex", "-1");
     const target = pathname === "/" && flightLink ? flightLink : heading;
@@ -50,6 +52,15 @@ export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
     );
   }
 
+  if (pathname === "/how-it-works") {
+    return (
+      <>
+        <title>How it works</title>
+        <HowItWorks />
+      </>
+    );
+  }
+
   if (flightId) {
     return (
       <>
@@ -60,7 +71,7 @@ export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
   }
 
   return (
-    <main className="flex grow flex-col px-4 py-10 sm:py-16">
+    <main className={`${pageStyle} flex flex-col`}>
       <title>Page not found</title>
       <NotFound title="Page not found">
         This page doesn&apos;t exist or has moved.
@@ -103,7 +114,7 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
     answer?.error instanceof ApiError && answer.error.status === 404;
 
   return (
-    <main className="mx-auto flex w-full max-w-5xl grow flex-col px-4 py-10 sm:py-16">
+    <main className={`${pageStyle} flex flex-col`}>
       {!isUnknown && (
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
           Flight details
@@ -112,11 +123,11 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
       <div
         role="status"
         className={
-          isUnknown ? "flex grow flex-col" : "min-h-37 pt-3 sm:min-h-36"
+          isUnknown ? "flex grow flex-col" : "min-h-29 pt-3 sm:min-h-30"
         }
       >
         {!answer && (
-          <div className="pt-34 sm:pt-33">
+          <div className="pt-26 sm:pt-27">
             <Loading>Looking for the flight…</Loading>
           </div>
         )}
@@ -136,7 +147,7 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
           </NotFound>
         )}
         {answer?.error !== undefined && !isUnknown && (
-          <div className="pt-34 sm:pt-33">
+          <div className="pt-26 sm:pt-27">
             <Failure
               title="The flight did not load"
               error={answer.error}

@@ -10,6 +10,8 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
+    // Playwright hides the scrollbars, but they can move the page.
+    launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },
   },
   webServer: [
     {
