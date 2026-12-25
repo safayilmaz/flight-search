@@ -289,6 +289,7 @@ function AirportField({
         {...control}
         className={`${className} pl-13`}
         role="combobox"
+        required
         aria-expanded={hasList}
         aria-controls={listId}
         aria-autocomplete="list"

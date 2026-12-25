@@ -26,13 +26,15 @@ test.describe("on a phone", () => {
 
     await page.goto("/");
     await endIntro(page, () => getSkip(page).tap());
+    const search = page.getByRole("button", { name: "Search flights" });
+    await expect(search).toHaveCSS("pointer-events", "none");
     await page.getByRole("combobox", { name: "From" }).fill("oslo");
     await page.getByRole("option", { name: "Oslo" }).tap();
     await page.getByRole("combobox", { name: "To" }).fill("tromso");
     await page.getByRole("option", { name: "Tromsø" }).tap();
     await page.getByLabel("Date").fill(date);
     await page.getByLabel("Passengers").selectOption("2");
-    await page.getByRole("button", { name: "Search flights" }).tap();
+    await search.tap();
     await expect(page).toHaveURL(results);
     // The form fills the screen, so the page moves to the results.
     await expect(

@@ -150,6 +150,12 @@ export function FlightSearch({
   const isShared =
     results.length > 0 &&
     (results.every(isEmpty) || results.every(({ page }) => !page));
+  const hasSamples =
+    !search ||
+    (results.length > 0 &&
+      results.every(
+        (result) => isEmpty(result) || hasFieldErrors(result.error),
+      ));
   const names = isRoundTrip && !isShared ? ["Outbound", "Return"] : [""];
   const firstWithFlights = results.findIndex(
     ({ page }) => page && page.items.length > 0,
@@ -196,7 +202,7 @@ export function FlightSearch({
             ref={searchButton}
             type="submit"
             data-pressed={isSearching || undefined}
-            className="press mt-2 h-12 rounded-lg bg-red px-6 font-bold text-on-red hover:bg-red-hover active:bg-red-pressed data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
+            className="press mt-2 h-12 rounded-lg border border-transparent bg-red px-6 font-bold text-on-red group-invalid:pointer-events-none group-invalid:border-control group-invalid:bg-transparent group-invalid:text-muted hover:bg-red-hover active:bg-red-pressed data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
           >
             {isSearching ? "Searching…" : "Search flights"}
           </button>
@@ -262,7 +268,7 @@ export function FlightSearch({
             );
           })}
 
-          {(!search || (results.length > 0 && results.every(isEmpty))) && (
+          {hasSamples && (
             <section className="mt-6">
               <h2 className="text-lg font-bold">Try one of these searches</h2>
               <ul className="mt-3 flex flex-wrap gap-3">
