@@ -5,6 +5,7 @@
     "scheme": "flight-search",
     "platforms": ["ios", "android"],
     "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0B0C",
     "plugins": ["expo-router"]
   }
 }

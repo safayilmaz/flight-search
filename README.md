@@ -10,6 +10,7 @@ A flight search for a made-up airline, with a Next.js website, a .NET API on AWS
 | --- | --- | --- |
 | `web` | The website | Next.js, React, TypeScript, Tailwind CSS |
 | `web/e2e` | Tests the website in a real browser | Playwright, axe |
+| `mobile` | The app for iPhone and Android, so far only tried on an iPhone | Expo, React Native, TypeScript |
 | `api/src/Flights.Api` | Finds airports and flights for the website and for AI apps | .NET 10, ASP.NET Core, EF Core, PostgreSQL, MCP |
 | `api/src/Flights.Generator` | Creates the sample flights | .NET 10, EF Core |
 | `api/tests` | Tests the API and the sample flights | xUnit |
