@@ -87,6 +87,7 @@ jobs:
       - name: Create a temporary database with sample flights
         working-directory: api
         run: |
+          dotnet restore
           dotnet tool restore
           dotnet ef database update --project src/Flights.Api
           dotnet run --project src/Flights.Generator
