@@ -1,6 +1,8 @@
 # Flight search demo
 
-This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights and a web app with one page.
+This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights and a web app that searches them.
+
+Try it at https://safa-flight-search.vercel.app. When nobody has used it for a while, the first search takes a few seconds, because the API has to start. The API describes itself at https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json.
 
 ## Run the API
 
@@ -72,7 +74,9 @@ npm run generate
 
 ## Run the web app
 
-You need Node.js 24.15 or a later 24 version.
+You need Node.js 24.15 or a later 24 version. Start the API first.
+
+In the `web` folder, copy `.env.example` to `.env.local`. This file tells the web app where the API is. Then run:
 
 ```
 cd web
