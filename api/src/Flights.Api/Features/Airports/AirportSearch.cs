@@ -11,6 +11,7 @@ public static class AirportSearch
     public static bool IsValid(string query) =>
         query.Length <= MaxLength && Simplify(query).Length >= MinLetters;
 
+    // An empty query gives all airports. The web app loads them once and filters them itself.
     public static IReadOnlyList<Airport> Find(IEnumerable<Airport> airports, string query)
     {
         var searchText = Simplify(query);
@@ -23,7 +24,7 @@ public static class AirportSearch
                 .ThenBy(match => Simplify(match.Airport.City), StringComparer.Ordinal)
                 .ThenBy(match => match.Airport.IataCode, StringComparer.Ordinal)
                 .Select(match => match.Airport)
-                .Take(MaxResults),
+                .Take(query == "" ? int.MaxValue : MaxResults),
         ];
     }
 

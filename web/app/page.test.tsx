@@ -12,8 +12,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Airport, Flight } from "../api/client";
 import { proxy } from "../proxy";
-import FlightPage from "./flights/[id]/page";
-import HomePage from "./page";
+import { filterAirports } from "./fields";
 
 const oslo: Airport = {
   iataCode: "OSL",
@@ -29,6 +28,14 @@ const newYork: Airport = {
   country: "United States",
   timeZone: "America/New_York",
 };
+const tromso: Airport = {
+  iataCode: "TOS",
+  name: "Tromsø Airport",
+  city: "Tromsø",
+  country: "Norway",
+  timeZone: "Europe/Oslo",
+};
+const airports = [newYork, oslo, tromso];
 const flight: Flight = {
   id: "ZZ101-2027-07-15",
   flightNumber: "ZZ101",
@@ -44,6 +51,8 @@ const flight: Flight = {
 const fetchMock = vi.fn<(url: URL) => Promise<Response>>();
 
 beforeEach(() => {
+  // The page keeps the airports until the visitor closes the site, so every test loads it again.
+  vi.resetModules();
   // The server runs in UTC. In Oslo it is already 26 December.
   vi.stubEnv("TZ", "UTC");
   vi.useFakeTimers({ now: new Date("2026-12-25T23:30:00Z") });
@@ -60,15 +69,9 @@ afterEach(() => {
 });
 
 function answerFlights(answer: () => Response | Promise<Response>) {
-  fetchMock.mockImplementation(async (url) => {
-    if (url.pathname.startsWith("/api/flights")) {
-      return answer();
-    }
-    const code = url.searchParams.get("query");
-    return Response.json(
-      [oslo, newYork].filter(({ iataCode }) => iataCode === code),
-    );
-  });
+  fetchMock.mockImplementation(async (url) =>
+    url.pathname === "/api/airports" ? Response.json(airports) : answer(),
+  );
 }
 
 function pageOf(...items: Flight[]) {
@@ -83,6 +86,8 @@ async function openPage(address = "/") {
   );
   const searchParams = Promise.resolve(Object.fromEntries(query));
   const id = pathname.split("/")[2];
+  const { default: HomePage } = await import("./page");
+  const { default: FlightPage } = await import("./flights/[id]/page");
   const { container } = render(
     id
       ? await FlightPage({ params: Promise.resolve({ id }), searchParams })
@@ -98,6 +103,13 @@ const wait = (milliseconds: number) =>
 function readForm() {
   const form = document.querySelector("form") ?? undefined;
   return Object.fromEntries(new FormData(form));
+}
+
+// The number of passengers also has options, so this looks only in the list of airports.
+function readOptions(filter = {}) {
+  return within(screen.getByRole("listbox"))
+    .getAllByRole("option", filter)
+    .map((option) => option.textContent);
 }
 
 function readLinks(area: Pick<Screen, "queryAllByRole">) {
@@ -116,6 +128,8 @@ async function expectNoViolations(container: HTMLElement) {
 }
 
 test("starts with tomorrow, one passenger and three searches to try", async () => {
+  answerFlights(pageOf());
+
   const container = await openPage();
 
   expect(readForm()).toEqual({
@@ -131,73 +145,144 @@ test("starts with tomorrow, one passenger and three searches to try", async () =
     "/?from=OSL&to=TOS&date=2027-01-02&passengers=1",
     "/?from=CPH&to=LHR&date=2027-01-02&passengers=1",
   ]);
-  expect(fetchMock).not.toHaveBeenCalled();
+  expect(fetchMock.mock.calls.map(([url]) => url.href)).toEqual([
+    "https://api.example.com/api/airports?query=",
+  ]);
   await expectNoViolations(container);
 });
 
-test("chooses an airport with the keyboard after one request", async () => {
-  fetchMock.mockImplementation(async () => Response.json([oslo, newYork]));
+test.each([
+  ["Tromso", ["TOS"]],
+  ["TROMSØ", ["TOS"]],
+  ["reykjavi\u0301k", ["KEF"]],
+  ["keflavik", ["KEF"]],
+  ["  new york ", ["JFK"]],
+  ["john f kennedy", ["JFK"]],
+  ["İstanbul", ["IST"]],
+  ["ıst", ["IST"]],
+  ["o", ["OSL"]],
+  ["ber", ["BER", "BGO", "AAA"]],
+  ["ondon", []],
+  ["!!", []],
+  ["", ["AAA", "BGO", "IST", "JFK", "OSL", "KEF", "TOS", "BER"]],
+])("finds the same airports as the API for %j", (text, expected) => {
+  const all = [
+    { ...oslo, iataCode: "AAA", city: "Aberdeen", name: "Bergen Road Airport" },
+    { ...oslo, iataCode: "BGO", city: "Bergen", name: "Bergen Airport" },
+    { ...oslo, iataCode: "IST", city: "Istanbul", name: "Istanbul Airport" },
+    newYork,
+    oslo,
+    { ...oslo, iataCode: "KEF", city: "Reykjavík", name: "Keflavík Airport" },
+    tromso,
+    { ...oslo, iataCode: "BER", city: "Zurich", name: "Zurich Airport" },
+  ];
+
+  expect(filterAirports(all, text).map(({ iataCode }) => iataCode)).toEqual(
+    expected,
+  );
+});
+
+test("chooses an airport with the keyboard", async () => {
+  answerFlights(pageOf());
   const container = await openPage();
   const field = screen.getByRole("combobox", { name: "From" });
 
   field.focus();
-  for (const text of ["o", "os", "osl"]) {
-    fireEvent.change(field, { target: { value: text } });
-    await wait(100);
-  }
-  await wait(300);
+  expect(screen.queryByRole("listbox")).toBeNull();
+  fireEvent.change(field, { target: { value: "o" } });
+  expect(readOptions({ selected: true })).toEqual(["Oslo, NorwayOSL"]);
 
-  expect(fetchMock.mock.calls.map(([url]) => url.search)).toEqual([
-    "?query=osl",
-  ]);
-  const list = within(screen.getByRole("listbox"));
-  expect(list.getAllByRole("option").map((o) => o.textContent)).toEqual([
-    "Oslo, NorwayOSL",
-    "New York, United StatesJFK",
-  ]);
-
+  fireEvent.keyDown(field, { key: "Escape" });
   fireEvent.keyDown(field, { key: "ArrowDown" });
-  expect(field.getAttribute("aria-activedescendant")).toBe(
-    list.getByRole("option", { selected: true }).id,
+  expect(readOptions()).toHaveLength(3);
+  fireEvent.keyDown(field, { key: "ArrowUp" });
+  const active = field.getAttribute("aria-activedescendant") ?? "";
+  expect(document.getElementById(active)?.textContent).toBe(
+    "Tromsø, NorwayTOS",
   );
-  await expectNoViolations(container);
-
   fireEvent.keyDown(field, { key: "Enter" });
-  expect(field).toHaveProperty("value", "New York (JFK)");
-  expect(readForm().from).toBe("JFK");
+
+  expect(field).toHaveProperty("value", "Tromsø (TOS)");
+  expect(readForm().from).toBe("TOS");
+  expect(screen.queryByRole("listbox")).toBeNull();
+  await expectNoViolations(container);
+});
+
+test("shows all airports after a click and marks the chosen one", async () => {
+  answerFlights(pageOf(flight));
+  const container = await openPage("/?from=OSL&to=JFK&date=2027-07-15");
+
+  fireEvent.click(screen.getByRole("combobox", { name: "From" }));
+
+  expect(readOptions()).toEqual([
+    "New York, United StatesJFK",
+    "Oslo, NorwayOSL",
+    "Tromsø, NorwayTOS",
+  ]);
+  expect(readOptions({ selected: true })).toEqual(["Oslo, NorwayOSL"]);
+  await expectNoViolations(container);
+});
+
+test.each([
+  ["nothing", "", "Oslo (OSL)", "OSL"],
+  ["a city", "tromso", "Tromsø (TOS)", "TOS"],
+  ["an unknown city", "paris", "paris", "paris"],
+])("leaves the field after typing %s", async (_, text, title, value) => {
+  answerFlights(pageOf(flight));
+  await openPage("/?from=OSL&to=JFK&date=2027-07-15");
+  const field = screen.getByRole("combobox", { name: "From" });
+
+  fireEvent.click(field);
+  if (text) {
+    fireEvent.change(field, { target: { value: text } });
+  } else {
+    fireEvent.keyDown(field, { key: "ArrowDown" });
+  }
+  fireEvent.blur(field);
+
+  expect(field).toHaveProperty("value", title);
+  expect(readForm().from).toBe(value);
   expect(screen.queryByRole("listbox")).toBeNull();
 });
 
-test("takes the first airport when the visitor leaves the field early", async () => {
-  fetchMock.mockImplementation(async () => Response.json([oslo, newYork]));
-  await openPage();
-  const field = screen.getByRole("combobox", { name: "To" });
-
-  fireEvent.change(field, { target: { value: "oslo" } });
-  fireEvent.blur(field);
-  await wait(300);
-
-  expect(field).toHaveProperty("value", "Oslo (OSL)");
-});
-
-test("ignores the answer to an older text", async () => {
-  const oldAnswer = Promise.withResolvers<Response>();
-  fetchMock
-    .mockReturnValueOnce(oldAnswer.promise)
-    .mockResolvedValueOnce(Response.json([newYork]));
-  await openPage();
+test("goes back to the old airport with Escape", async () => {
+  answerFlights(pageOf(flight));
+  await openPage("/?from=OSL&to=JFK&date=2027-07-15");
   const field = screen.getByRole("combobox", { name: "From" });
 
-  fireEvent.change(field, { target: { value: "oslo" } });
-  await wait(300);
-  fireEvent.change(field, { target: { value: "new" } });
-  await wait(300);
-  oldAnswer.resolve(Response.json([oslo]));
-  await wait(0);
+  fireEvent.change(field, { target: { value: "tromso" } });
+  fireEvent.keyDown(field, { key: "Escape" });
 
-  expect(screen.getByRole("listbox").textContent).toBe(
-    "New York, United StatesJFK",
-  );
+  expect(field).toHaveProperty("value", "Oslo (OSL)");
+  expect(readForm().from).toBe("OSL");
+});
+
+test("opens the list by itself when the airports arrive", async () => {
+  const answer = Promise.withResolvers<Response>();
+  fetchMock.mockReturnValue(answer.promise);
+  const container = await openPage();
+
+  fireEvent.click(screen.getByRole("combobox", { name: "To" }));
+  expect(screen.getByText("Loading airports…")).toBeDefined();
+
+  answer.resolve(Response.json(airports));
+  await wait(0);
+  expect(readOptions()).toHaveLength(3);
+  expect(screen.queryByText("Loading airports…")).toBeNull();
+  await expectNoViolations(container);
+});
+
+test("takes a code when the airports do not load", async () => {
+  fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+  const container = await openPage();
+  const field = screen.getByRole("combobox", { name: "From" });
+
+  fireEvent.change(field, { target: { value: "OSL" } });
+  expect(screen.getByText(/Use a code, like OSL/)).toBeDefined();
+  fireEvent.blur(field);
+
+  expect(readForm().from).toBe("OSL");
+  await expectNoViolations(container);
 });
 
 test("shows the flights with local times and the seats that are left", async () => {
@@ -380,6 +465,7 @@ test("shows one flight with the local time and time zone of both airports", asyn
     "02:35Thursday, 15 July 2027Eastern Daylight Time, UTC-04:00John F. Kennedy International Airport (JFK)New York, United States",
     "9 left",
     "€412.50 per passenger",
+    "€825 for 2 passengers",
     "This is a demo, so you can't book this flight.",
   ]);
   expect(readLinks(screen)).toEqual([
