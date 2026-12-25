@@ -14,6 +14,8 @@ import type { Airport, Flight } from "../api/client";
 import { proxy } from "../proxy";
 import { filterAirports } from "./fields";
 
+vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+
 const oslo: Airport = {
   iataCode: "OSL",
   name: "Oslo Airport",

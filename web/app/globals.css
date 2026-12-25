@@ -18,6 +18,84 @@
   --animate-run: run 2.2s 300ms infinite backwards;
   --animate-climb: climb 2.2s 300ms infinite backwards;
 
+  /* The intro. "limit" ends it after 8 seconds, also when the scripts of the page do not run. */
+  --animate-limit: limit 400ms 7.6s forwards;
+  --animate-approach:
+    approach 8s linear forwards, glide 2.5s ease-in-out infinite alternate;
+  /* This curve makes the plane grow faster and faster, but without a jump at the end. */
+  --animate-pass: pass 1.7s cubic-bezier(0.59, 0, 0.81, 0.4) forwards;
+  --animate-clear: clear 500ms 1.2s forwards;
+  --animate-veil: veil 1.1s ease-in forwards;
+  --animate-drift: drift 8s linear forwards;
+  --animate-fly: fly 4s ease-in infinite;
+  --animate-rush: fly 2.8s ease-in infinite;
+
+  @keyframes limit {
+    to {
+      visibility: hidden;
+      opacity: 0;
+    }
+  }
+
+  @keyframes approach {
+    from {
+      scale: 0.3;
+    }
+    to {
+      scale: 0.4;
+    }
+  }
+
+  @keyframes glide {
+    from {
+      rotate: -1.5deg;
+    }
+    to {
+      translate: 0 -6px;
+      rotate: 1.5deg;
+    }
+  }
+
+  @keyframes pass {
+    to {
+      scale: 13.8;
+    }
+  }
+
+  @keyframes clear {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes veil {
+    to {
+      scale: 3;
+      opacity: 0;
+    }
+  }
+
+  @keyframes drift {
+    to {
+      scale: 1.3;
+    }
+  }
+
+  @keyframes fly {
+    from {
+      scale: 0.6;
+      opacity: 0;
+    }
+    25%,
+    60% {
+      opacity: 0.8;
+    }
+    to {
+      scale: 4;
+      opacity: 0;
+    }
+  }
+
   @keyframes appear {
     from {
       visibility: hidden;
@@ -64,6 +142,25 @@
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   background: linear-gradient(135deg, #151315, #1c1719, #26191c);
+}
+
+@utility sky {
+  background:
+    radial-gradient(
+      70vmax 26vmax at 50% 62%,
+      color-mix(in srgb, var(--color-red) 26%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      var(--color-background),
+      #1c1719 60%,
+      var(--color-background)
+    );
+}
+
+/* Everything in the intro grows out of the point where the plane comes from. */
+@utility depth {
+  transform-origin: 50% 58%;
 }
 
 @layer base {

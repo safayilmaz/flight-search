@@ -69,7 +69,7 @@ let airportRequest: Promise<Airport[]> | undefined;
 let loadedAirports: Airport[] | undefined;
 
 // The list is empty when the request failed. The next search tries again.
-function loadAirports() {
+export function loadAirports() {
   airportRequest ??= findAirports("").then(
     (airports) => (loadedAirports = airports),
     () => {

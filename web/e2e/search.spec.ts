@@ -25,6 +25,7 @@ test.describe("on a phone", () => {
     });
 
     await page.goto("/");
+    await endIntro(page, () => getSkip(page).tap());
     await page.getByRole("combobox", { name: "From" }).fill("oslo");
     await page.getByRole("option", { name: "Oslo" }).tap();
     await page.getByRole("combobox", { name: "To" }).fill("tromso");
@@ -63,6 +64,7 @@ test("works with only a keyboard", async ({ page }) => {
   const sort = page.getByRole("link", { name: "Earliest departure" });
 
   await page.goto("/");
+  await endIntro(page, () => keyboard.press("Escape"));
   await tabTo(page.getByRole("combobox", { name: "From" }));
   await keyboard.type("oslo");
   await expect(page.getByRole("option", { name: "Oslo" })).toBeVisible();
@@ -169,6 +171,7 @@ test("tries again after the API was down", async ({ page }) => {
 
 test("has no accessibility problems", async ({ page }) => {
   await page.goto("/");
+  await endIntro(page, () => getSkip(page).click());
   await expectNoViolations(page);
 
   await page.getByRole("combobox", { name: "From" }).fill("oslo");
@@ -192,6 +195,112 @@ test("has no accessibility problems", async ({ page }) => {
     await expectNoViolations(page);
   }
 });
+
+test.describe("the intro", () => {
+  // These tests wait for seconds and send no requests to the API, so they can run at the same time.
+  test.describe.configure({ mode: "parallel" });
+  const airports = "**/api/airports*";
+
+  test("covers the page until the airports arrive", async ({ page }) => {
+    const from = page.getByRole("combobox", { name: "From" });
+    let sendAirports = () => {};
+    const isReady = new Promise<void>((resolve) => (sendAirports = resolve));
+    await page.route(airports, async (route) => {
+      await isReady;
+      await route.fulfill({ json: [] });
+    });
+
+    await page.goto("/");
+    await expect(page.locator("main[inert]")).toBeAttached();
+    await from.focus();
+    await expect(from).not.toBeFocused();
+    await expectNoViolations(page);
+    // Without the wait for the airports, the plane starts to pass after less than a second.
+    await page.waitForTimeout(1500);
+    await expect(getSkip(page)).toBeVisible();
+    expect(await page.locator("[data-passing]").count()).toBe(0);
+
+    sendAirports();
+    await expect(getSkip(page)).toBeHidden({ timeout: 4000 });
+    await from.focus();
+    await expect(from).toBeFocused();
+  });
+
+  test("takes at least 2 seconds, also when the API fails", async ({
+    page,
+  }) => {
+    await page.route(airports, (route) => route.abort());
+    const start = Date.now();
+    await page.goto("/");
+    await expect(getSkip(page)).toBeHidden();
+    expect(Date.now() - start).toBeGreaterThan(2000);
+  });
+
+  test("ends after 8 seconds when the API does not answer", async ({
+    page,
+  }) => {
+    await page.route(airports, () => {});
+    await page.goto("/");
+    await expect(getSkip(page)).toBeHidden({ timeout: 10_000 });
+    await expect(page.locator("[inert]")).toHaveCount(0);
+  });
+
+  test("ends after 8 seconds when the scripts do not load", async ({
+    page,
+  }) => {
+    await page.route("**/*.js*", (route) => route.abort());
+    await page.goto("/");
+    await expect(getSkip(page)).toBeVisible();
+    await expect(getSkip(page)).toBeHidden({ timeout: 10_000 });
+    await page.getByRole("link", { name: "Oslo to Helsinki" }).click();
+    await expect(page).toHaveURL(/from=OSL/);
+  });
+
+  test("shows only on the first page and only with motion", async ({
+    page,
+    browser,
+  }) => {
+    const startPage = page.getByText("Try one of these searches");
+    await page.route("**/api/**", () => {});
+    await page.goto(results);
+    await expect(getSkip(page)).toBeHidden();
+
+    await page.goto("/unknown");
+    await page.getByRole("link", { name: "Search for flights" }).click();
+    await expect(startPage).toBeVisible();
+    await expect(getSkip(page)).toBeHidden();
+
+    await page.goto("/");
+    await endIntro(page, () => getSkip(page).click());
+    await page.getByRole("link", { name: "Oslo to Helsinki" }).click();
+    await expect(page).toHaveURL(/from=OSL/);
+    await page.goBack();
+    await expect(startPage).toBeVisible();
+    await expect(getSkip(page)).toBeHidden();
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload();
+    await expect(getSkip(page)).toBeHidden();
+    await page.getByRole("combobox", { name: "From" }).click();
+
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const withoutScripts = await context.newPage();
+    await withoutScripts.goto("/");
+    await expect(getSkip(withoutScripts)).toBeHidden();
+    await context.close();
+  });
+});
+
+function getSkip(page: Page) {
+  return page.getByRole("button", { name: "Skip" });
+}
+
+async function endIntro(page: Page, end: () => Promise<void>) {
+  // The page behind the intro cannot take the focus as soon as the scripts run.
+  await expect(page.locator("main[inert]")).toBeAttached();
+  await end();
+  await expect(getSkip(page)).toBeHidden({ timeout: 1000 });
+}
 
 async function expectNoViolations(page: Page) {
   await page.evaluate(axe.source);
