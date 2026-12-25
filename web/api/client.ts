@@ -1,4 +1,4 @@
-// By hand, change together with the API
+// By hand, change together with the API. The mobile app uses this file too
 export type Airport = {
   iataCode: string;
   name: string;
@@ -79,9 +79,12 @@ async function get<Answer>(
   query: Record<string, string | number | undefined>,
   signal?: AbortSignal,
 ): Promise<Answer> {
-  const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+  const apiUrl =
+    process.env.NEXT_PUBLIC_API_URL ?? process.env.EXPO_PUBLIC_API_URL;
   if (!apiUrl) {
-    throw new Error("Set NEXT_PUBLIC_API_URL, as in web/.env.example");
+    throw new Error(
+      "Set NEXT_PUBLIC_API_URL or EXPO_PUBLIC_API_URL, as in .env.example",
+    );
   }
 
   const url = new URL(path, apiUrl);
