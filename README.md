@@ -2,7 +2,7 @@
 
 A flight search for a made-up airline, with a Next.js website, a .NET API on AWS and an MCP server for AI apps. Try it at https://safa-flight-search.vercel.app.
 
-![The website with two flights from Oslo to Helsinki on 8 January 2027 for 2 passengers](docs/site.webp)
+![The website with four flights from Oslo to Bergen on 8 January 2027 for 2 passengers](docs/site.webp)
 
 ## Parts
 
@@ -34,9 +34,11 @@ The API is also an MCP server, so Claude and other AI apps can search the flight
 claude mcp add --transport http flight-search https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/mcp
 ```
 
-Then ask for example: "What is the cheapest flight from Oslo to Helsinki next Friday?"
+Then ask for example: "Use the flight search demo: what is the cheapest flight from Oslo to Bergen on 8 January for two people, and what are the other options that day?"
 
-<!-- The picture of Claude goes here. -->
+![Claude names the cheapest flight from Oslo to Bergen and lists the three other flights](docs/claude.webp)
+
+The website shows the same flights for this search.
 
 ## Run it on your computer
 
