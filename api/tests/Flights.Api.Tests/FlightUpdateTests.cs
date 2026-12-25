@@ -22,7 +22,7 @@ public sealed class FlightUpdateTests : IAsyncLifetime
         var firstRun = await RunAsync(Today);
         var secondRun = await RunAsync(Today);
 
-        Assert.Equal(new FlightUpdateResult(Added: 72 * 333, Updated: 0, Deleted: 0), firstRun);
+        Assert.Equal(new FlightUpdateResult(Added: 96 * 333, Updated: 0, Deleted: 0), firstRun);
         Assert.Equal(new FlightUpdateResult(Added: 0, Updated: 0, Deleted: 0), secondRun);
         await using var context = _database.CreateContext();
         var ids = await context.Flights.Where(flight => flight.FlightNumber == "ZZ241").Select(flight => flight.Id)
@@ -38,8 +38,8 @@ public sealed class FlightUpdateTests : IAsyncLifetime
 
         var nextDay = await RunAsync(Today.AddDays(1));
 
-        // Each of the 72 daily flights reaches a new booking stage on 5 dates.
-        Assert.Equal(new FlightUpdateResult(Added: 72, Updated: 72 * 5, Deleted: 0), nextDay);
+        // Each of the 96 daily flights reaches a new booking stage on 5 dates.
+        Assert.Equal(new FlightUpdateResult(Added: 96, Updated: 96 * 5, Deleted: 0), nextDay);
     }
 
     [Fact]

@@ -3,8 +3,9 @@
 @theme {
   --color-*: initial;
   --color-background: #0b0b0c;
-  --color-foreground: #fafafa;
-  --color-muted: #b3adaf;
+  --color-foreground: #f5f5f7;
+  --color-muted: #cbc9d0;
+  --color-passive: #b3adaf;
   --color-red: #cf2338;
   --color-red-hover: #d92b40;
   --color-red-pressed: #a51a2c;

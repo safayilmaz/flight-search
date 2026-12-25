@@ -19,7 +19,7 @@ public sealed class GeneratorProgramTests : IAsyncLifetime
         var exitCode = await RunProgramAsync(_database.ConnectionString);
 
         Assert.Equal(0, exitCode);
-        Assert.Equal(72 * 333, await CountFlightsAsync());
+        Assert.Equal(96 * 333, await CountFlightsAsync());
     }
 
     [Fact]

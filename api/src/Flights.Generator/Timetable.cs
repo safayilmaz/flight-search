@@ -30,6 +30,12 @@ public static class Timetable
         .. Route(621, "ARN", "CPH", 550, "08:00 16:00", "10:00 18:00"),
         .. Route(641, "CPH", "LHR", 980, "08:30 17:00", "10:15 18:45"),
         .. Route(661, "HEL", "LHR", 1850, "07:50", "09:45"),
+        .. Route(701, "HEL", "RVN", 700, "08:10 17:30", "10:20 19:40"),
+        .. Route(721, "HEL", "OUL", 510, "07:30 16:40", "09:25 18:35"),
+        .. Route(741, "HEL", "KUO", 330, "09:10 18:10", "10:50 19:50"),
+        .. Route(761, "OSL", "RVN", 1020, "09:20 15:40", "12:55 19:10"),
+        .. Route(781, "ARN", "TMP", 370, "07:40 16:20", "10:20 19:00"),
+        .. Route(801, "ARN", "TKU", 260, "08:40 17:30", "11:10 20:00"),
     ];
 
     // Outbound flights have odd numbers and return flights even numbers.

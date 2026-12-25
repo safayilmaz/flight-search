@@ -6,9 +6,9 @@ namespace Flights.Api.Tests;
 public class TimetableTests
 {
     [Fact]
-    public void Has_72_flights_a_day_with_their_own_flight_numbers()
+    public void Has_96_flights_a_day_with_their_own_flight_numbers()
     {
-        Assert.Equal(72, Timetable.Flights.Count);
+        Assert.Equal(96, Timetable.Flights.Count);
         Assert.Distinct(Timetable.Flights.Select(flight => flight.FlightNumber));
     }
 

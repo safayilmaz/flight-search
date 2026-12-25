@@ -43,7 +43,10 @@ public sealed class AirportEndpointTests(WebApplicationFactory<Program> factory,
 
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Equal(
-            ["AMS", "ATH", "BGO", "CPH", "HEL", "IST", "LIS", "LHR", "JFK", "OSL", "KEF", "FCO", "ARN", "TOS", "TRD"],
+            [
+                "AMS", "ATH", "BGO", "CPH", "HEL", "IST", "KUO", "LIS", "LHR", "JFK",
+                "OSL", "OUL", "KEF", "FCO", "RVN", "ARN", "TMP", "TOS", "TRD", "TKU",
+            ],
             body.EnumerateArray().Select(airport => airport.GetProperty("iataCode").GetString()));
     }
 

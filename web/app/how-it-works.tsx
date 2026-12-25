@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { pageStyle, primaryStyle, secondaryStyle } from "./flight-results";
+import { pageStyle, primaryStyle } from "./flight-results";
 
 const steps = [
   ["You search", "On the website, or by asking an AI app."],
@@ -16,6 +16,21 @@ const stack = {
 };
 
 export function HowItWorks() {
+  const tryOut = [
+    {
+      title: "Add this connector in an AI app like Claude",
+      name: "address",
+      text: new URL("/mcp", process.env.NEXT_PUBLIC_API_URL).href,
+      style: "font-mono text-sm break-all",
+    },
+    {
+      title: "Ask a question",
+      name: "question",
+      text: "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people?",
+      style: "",
+    },
+  ];
+
   return (
     <main className={pageStyle}>
       <div className="min-h-39 sm:min-h-42">
@@ -56,11 +71,11 @@ export function HowItWorks() {
         <h2 className="text-2xl font-bold tracking-tight">
           Two ways to search, one API
         </h2>
-        <p className="mt-3 max-w-2xl">
+        <p className="mt-3">
           MCP is an open standard that lets AI apps use other programs. My API
           supports it, so AI apps find the same flights as the website.
         </p>
-        <div className="mt-6 grid max-w-2xl items-start gap-8 lg:max-w-none lg:grid-cols-[3fr_2fr] lg:gap-10">
+        <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
           {/* The image component of Next.js writes inline styles, and our Content Security Policy blocks them. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -71,16 +86,24 @@ export function HowItWorks() {
             loading="lazy"
             className="h-auto rounded-lg border border-line"
           />
-          <div>
+          <div className="card p-4 sm:p-6">
             <h3 className="text-lg font-bold">Try it yourself</h3>
-            <p className="mt-3">
-              In an AI app like Claude, add this custom connector:
-            </p>
-            <Address />
-            <p className="mt-4">
-              Then ask: “Use the flight search demo: what is the cheapest flight
-              from Oslo to Bergen next Friday for two people?”
-            </p>
+            <ol className="mt-4 grid gap-6">
+              {tryOut.map(({ title, name, text, style }, index) => (
+                <li key={title}>
+                  <p className="flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className="grid size-6 flex-none place-items-center rounded-full border border-control text-sm text-accent"
+                    >
+                      {index + 1}
+                    </span>
+                    {title}
+                  </p>
+                  <CopyBox name={name} text={text} style={style} />
+                </li>
+              ))}
+            </ol>
           </div>
         </div>
       </section>
@@ -123,7 +146,7 @@ export function HowItWorks() {
             About 20 tests use the website in a real browser, also on a phone
             screen and with only a keyboard.
           </li>
-          <li>axe scans the pages for accessibility problems.</li>
+          <li>An accessibility scan with axe checks the pages.</li>
           <li>
             The code is checked for style and type errors, and for passwords
             left in it by mistake. The packages are checked for serious known
@@ -145,32 +168,53 @@ export function HowItWorks() {
   );
 }
 
-function Address() {
-  const address = new URL("/mcp", process.env.NEXT_PUBLIC_API_URL).href;
-  const [message, setMessage] = useState("");
+const copyIcons = {
+  "": "M5.5 5.5h8v8h-8zM3 10.5h-.5v-8h8V3",
+  Copied: "m3 8.5 3.5 3.5L13 4.5",
+  "Not copied": "m4 4 8 8m0-8-8 8",
+};
+
+function CopyBox({
+  name,
+  text,
+  style,
+}: {
+  name: string;
+  text: string;
+  style: string;
+}) {
+  const [message, setMessage] = useState<keyof typeof copyIcons>("");
 
   function copy() {
     navigator.clipboard
-      .writeText(address)
+      .writeText(text)
       .then(
         () => setMessage("Copied"),
-        // The browser can refuse it. One click on the address selects all of it.
+        // The browser can refuse it. One click on the text selects all of it.
         () => setMessage("Not copied"),
       )
       .then(() => setTimeout(() => setMessage(""), 2000));
   }
 
   return (
-    <div className="card mt-3 flex flex-wrap items-center gap-3 p-3">
-      <code className="min-w-0 flex-1 basis-60 text-sm break-all select-all">
-        {address}
-      </code>
+    <div className="mt-3 flex items-start gap-3 rounded-lg border border-line bg-background p-3">
+      <p className={`min-w-0 flex-1 self-center select-all ${style}`}>{text}</p>
       <button
         type="button"
+        aria-label={`Copy the ${name}`}
         onClick={copy}
-        className={`${secondaryStyle} min-w-28`}
+        className="press grid size-10 flex-none place-items-center rounded-lg border border-control text-accent hover:border-accent"
       >
-        {message || "Copy"}
+        <svg
+          aria-hidden
+          viewBox="0 0 16 16"
+          className="size-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+        >
+          <path d={copyIcons[message]} />
+        </svg>
       </button>
       <span role="status" className="sr-only">
         {message}

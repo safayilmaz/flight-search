@@ -32,7 +32,7 @@ export function controlProps(name: string, error?: string) {
   return {
     id: name,
     className:
-      "h-12 w-full appearance-none rounded-lg border border-control bg-background px-3 tabular-nums placeholder:text-muted aria-invalid:border-error",
+      "h-12 w-full appearance-none rounded-lg border border-control bg-background px-3 tabular-nums placeholder:text-passive aria-invalid:border-error",
     "aria-invalid": error !== undefined,
     "aria-describedby": error && `${name}-error`,
   };
