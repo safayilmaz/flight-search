@@ -19,8 +19,6 @@
   --color-gold: #ffc45c;
   --color-shade: #86a8cf;
 
-  /* Short waits end before the plane shows up. */
-  --animate-appear: appear 0s 300ms backwards;
   /* The negative delay skips the part where the plane fades in, so it is there from the first moment. */
   --animate-run: run 2.2s -220ms infinite;
   --animate-climb: climb 2.2s -220ms infinite;
@@ -111,12 +109,6 @@
     }
   }
 
-  @keyframes appear {
-    from {
-      visibility: hidden;
-    }
-  }
-
   @keyframes run {
     from {
       translate: -120px;
@@ -197,5 +189,10 @@
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
+  }
+
+  /* A new page gives the focus to its heading for screen readers. Nobody can press it, so it needs no ring. */
+  h1:focus-visible {
+    outline: none;
   }
 }

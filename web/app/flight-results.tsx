@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import {
   ApiError,
@@ -8,6 +7,7 @@ import {
   type FlightSearch as Search,
 } from "../api/client";
 import { ErrorText } from "./fields";
+import { PageLink, openAddress } from "./navigation";
 
 // The API knows only one direction. A round trip is two searches.
 export type Trip = Search & { returnDate?: string };
@@ -20,43 +20,13 @@ const sorts = [
 export const secondaryStyle =
   "press rounded-lg border border-control px-4 py-3 text-accent hover:border-accent active:bg-line";
 
-// A real link, so it also opens in a new tab. In this tab, the page opens the search itself.
-export function SearchLink({
-  address,
-  onOpen,
-  ...link
-}: ComponentProps<"a"> & {
-  address: string;
-  onOpen: (address: string) => void;
-}) {
-  return (
-    <a
-      {...link}
-      href={address}
-      onClick={(event) => {
-        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
-          event.preventDefault();
-          onOpen(address);
-        }
-      }}
-    />
-  );
-}
-
-export function SortLinks({
-  search,
-  onSort,
-}: {
-  search: Trip;
-  onSort: (address: string) => void;
-}) {
+export function SortLinks({ search }: { search: Trip }) {
   return (
     <nav aria-label="Sort by" className="mt-6 flex flex-wrap gap-3 text-sm">
       {sorts.map(({ sort, title }) => (
-        <SearchLink
+        <PageLink
           key={title}
           address={getSearchAddress({ ...search, sort })}
-          onOpen={onSort}
           aria-current={sort === search.sort}
           className="press group flex items-center gap-2 rounded-lg border border-control px-3 py-2 text-muted hover:border-accent active:bg-line aria-[current=true]:border-red aria-[current=true]:text-foreground"
         >
@@ -71,7 +41,7 @@ export function SortLinks({
             <path d="m3 8.5 3.5 3.5L13 5" />
           </svg>
           {title}
-        </SearchLink>
+        </PageLink>
       ))}
     </nav>
   );
@@ -134,9 +104,9 @@ export function NotFound({
     <div className="flex grow flex-col items-center justify-center text-center">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
       <p className="mt-3 text-muted">{children}</p>
-      <Link href="/" className="mt-6 text-accent underline">
+      <PageLink address="/" className="press mt-6 text-accent underline">
         Search for flights
-      </Link>
+      </PageLink>
     </div>
   );
 }
@@ -225,12 +195,13 @@ export function FlightRow({
       {seatText ? (
         <p className="text-sm text-muted">Flight {flightNumber}</p>
       ) : (
-        <Link
-          href={getSearchAddress(search, `/flights/${id}`)}
+        <PageLink
+          address={getSearchAddress(search, `/flights/${id}`)}
+          onOpen={(address) => openAddress(address, { isFromList: true })}
           className="text-sm text-accent underline after:absolute after:inset-0"
         >
           Flight {flightNumber}
-        </Link>
+        </PageLink>
       )}
       <div className="text-right sm:w-36">
         <p className={`text-xl font-bold ${seatText && "text-muted"}`}>

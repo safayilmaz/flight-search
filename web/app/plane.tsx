@@ -1,13 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
 
-// Without "isInstant", the plane shows up after 300 ms.
+// Once the plane is visible, it stays for at least this long.
+export const planeTime = 600;
+
 export function Loading({
   isSmall = false,
-  isInstant = false,
   children,
 }: {
   isSmall?: boolean;
-  isInstant?: boolean;
   children: ReactNode;
 }) {
   const [isSlow, setIsSlow] = useState(false);
@@ -20,9 +20,7 @@ export function Loading({
     <div
       className={`flex flex-col items-center text-center ${isSmall ? "text-sm" : "pt-2 sm:pt-8"}`}
     >
-      <TakeOff
-        className={`${isSmall ? "w-40" : "w-80"} ${isInstant ? "" : "animate-appear"}`}
-      />
+      <TakeOff className={isSmall ? "w-40" : "w-80"} />
       <p className="mt-2 text-muted">
         {isSlow ? "Starting the server, please wait…" : children}
       </p>
