@@ -208,6 +208,8 @@ test("opens a flight and comes back without waiting", async ({ page }) => {
   const readPlace = () => page.evaluate(() => window.scrollY);
   const place = await readPlace();
   expect(place).toBeGreaterThan(0);
+  const landscape = page.locator("body > [aria-hidden]");
+  await landscape.evaluate((element) => element.setAttribute("data-first", ""));
 
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
@@ -227,6 +229,7 @@ test("opens a flight and comes back without waiting", async ({ page }) => {
   await expect(page.getByRole("alert")).toHaveText("Flight details");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   expect(await readPlace()).toBe(0);
+  await expect(landscape).toHaveAttribute("data-first");
 
   await back.click();
   await expect(flight).toBeFocused();
@@ -424,6 +427,8 @@ test.describe("the intro", () => {
     browser,
   }) => {
     const startPage = page.getByText("Try one of these searches");
+    const countMotions = () =>
+      page.evaluate(() => document.getAnimations().length);
     await page.route("**/api/**", () => {});
     await page.goto(results);
     await expect(getSkip(page)).toBeHidden();
@@ -440,10 +445,13 @@ test.describe("the intro", () => {
     await page.goBack();
     await expect(startPage).toBeVisible();
     await expect(getSkip(page)).toBeHidden();
+    // The northern lights behind the page.
+    expect(await countMotions()).toBeGreaterThan(0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.reload();
     await expect(getSkip(page)).toBeHidden();
+    expect(await countMotions()).toBe(0);
     await page.getByRole("combobox", { name: "From" }).click();
 
     const context = await browser.newContext({ javaScriptEnabled: false });

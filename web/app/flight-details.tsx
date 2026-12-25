@@ -109,14 +109,23 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
           Flight details
         </h1>
       )}
-      <div role="status" className={isUnknown ? "flex grow flex-col" : "mt-8"}>
-        {!answer && <Loading>Looking for the flight…</Loading>}
+      <div
+        role="status"
+        className={
+          isUnknown ? "flex grow flex-col" : "min-h-37 pt-3 sm:min-h-36"
+        }
+      >
+        {!answer && (
+          <div className="pt-34 sm:pt-33">
+            <Loading>Looking for the flight…</Loading>
+          </div>
+        )}
         {flight && (
           <>
             <h2 className="text-2xl font-bold tracking-tight">
               {flight.from.city} to {flight.to.city}
             </h2>
-            <p className="mt-1 text-muted">
+            <p className="mt-1">
               Flight {flight.flightNumber}, {formatDuration(flight)}
             </p>
           </>
@@ -127,16 +136,18 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
           </NotFound>
         )}
         {answer?.error !== undefined && !isUnknown && (
-          <Failure
-            title="The flight did not load"
-            error={answer.error}
-            onClick={() => setAnswer(undefined)}
-          />
+          <div className="pt-34 sm:pt-33">
+            <Failure
+              title="The flight did not load"
+              error={answer.error}
+              onClick={() => setAnswer(undefined)}
+            />
+          </div>
         )}
       </div>
 
       {flight && (
-        <dl className="card mt-6 grid gap-6 p-4 tabular-nums sm:grid-cols-2 sm:p-6">
+        <dl className="card grid gap-6 p-4 tabular-nums sm:grid-cols-2 sm:p-6">
           <Stop
             label="Departure"
             time={flight.departsAt}
