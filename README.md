@@ -1,6 +1,6 @@
 # Flight search demo
 
-This is a small app that finds flights of a made-up airline. Try it at https://safa-flight-search.vercel.app.
+A flight search for a made-up airline, with a Next.js website, a .NET API on AWS and an MCP server for AI apps. Try it at https://safa-flight-search.vercel.app.
 
 ![The website with two flights from Oslo to Helsinki on 8 January 2027 for 2 passengers](docs/site.webp)
 
@@ -18,7 +18,7 @@ This is a small app that finds flights of a made-up airline. Try it at https://s
 
 ## How it works
 
-The website runs in your browser and asks the API for flights. The API checks the input and reads the flights from a PostgreSQL database. It can't change them. Its [OpenAPI description](https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json) shows what you can ask.
+The website runs in your browser and asks the API for flights. The API checks the input and reads the flights from a PostgreSQL database. The API can only read, it never changes a flight. Its [OpenAPI description](https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json) shows what you can ask.
 
 All flights and prices are sample data. Once a day, a program adds a new day, changes prices and free seats, and deletes old flights. You can search and open a flight, but you can't book it.
 
