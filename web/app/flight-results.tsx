@@ -5,7 +5,6 @@ import type { ComponentProps, ReactNode } from "react";
 import {
   ApiError,
   type Flight,
-  type FlightPage,
   type FlightSearch as Search,
 } from "../api/client";
 import { ErrorText } from "./fields";
@@ -27,7 +26,7 @@ export function SortLinks({ search }: { search: Trip }) {
       {sorts.map(({ sort, title }) => (
         <Link
           key={title}
-          href={getSearchAddress({ ...search, sort, page: undefined })}
+          href={getSearchAddress({ ...search, sort })}
           scroll={false}
           aria-current={sort === search.sort}
           className="group flex items-center gap-2 rounded-lg border border-control px-3 py-2 text-muted hover:border-accent aria-[current=true]:border-red aria-[current=true]:text-foreground"
@@ -49,49 +48,8 @@ export function SortLinks({ search }: { search: Trip }) {
   );
 }
 
-export function PageLinks({
-  search,
-  page: { page, pageSize, totalCount },
-  onClick,
-}: {
-  search: Trip;
-  page: FlightPage;
-  onClick: () => void;
-}) {
-  const pageCount = Math.ceil(totalCount / pageSize);
-  if (pageCount <= 1) {
-    return null;
-  }
-
-  return (
-    <nav aria-label="Pages" className="mt-6 flex items-center gap-4">
-      {page > 1 && (
-        <Link
-          href={getSearchAddress({ ...search, page: page - 1 })}
-          onClick={onClick}
-          className={secondaryStyle}
-        >
-          Previous
-        </Link>
-      )}
-      <p className="text-muted">
-        Page {page} of {pageCount}
-      </p>
-      {page < pageCount && (
-        <Link
-          href={getSearchAddress({ ...search, page: page + 1 })}
-          onClick={onClick}
-          className={secondaryStyle}
-        >
-          Next
-        </Link>
-      )}
-    </nav>
-  );
-}
-
 export function getSearchAddress(search: Trip, path = "/") {
-  const { from, to, date, returnDate, passengers = 1, sort, page } = search;
+  const { from, to, date, returnDate, passengers = 1, sort } = search;
   const query = new URLSearchParams({
     from,
     to,
@@ -99,7 +57,6 @@ export function getSearchAddress(search: Trip, path = "/") {
     ...(returnDate !== undefined && { returnDate }),
     passengers: String(passengers),
     ...(sort && { sort }),
-    ...(page && { page: String(page) }),
   });
   return `${path}?${query}`;
 }

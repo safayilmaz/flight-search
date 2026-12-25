@@ -32,7 +32,6 @@ export type FlightSearch = {
   date: string;
   passengers?: number;
   sort?: "price" | "departure" | "duration";
-  page?: number;
 };
 
 export class ApiError extends Error {
@@ -44,8 +43,8 @@ export class ApiError extends Error {
   }
 }
 
-export function findAirports(query: string, signal?: AbortSignal) {
-  return get<Airport[]>("/api/airports", { query }, signal);
+export function getAirports() {
+  return get<Airport[]>("/api/airports", {});
 }
 
 export function searchFlights(search: FlightSearch, signal?: AbortSignal) {

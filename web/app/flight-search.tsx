@@ -13,7 +13,6 @@ import { AirportFields, Field, controlProps } from "./fields";
 import {
   Failure,
   FlightRow,
-  PageLinks,
   SortLinks,
   Summary,
   type Trip,
@@ -179,10 +178,6 @@ export function FlightSearch({
                 ))}
               </ul>
             )}
-
-            {search && page && !isRoundTrip && (
-              <PageLinks search={search} page={page} onClick={keepFocus} />
-            )}
           </Fragment>
         );
       })}
@@ -311,10 +306,8 @@ function getDirections({ returnDate, ...search }: Trip): Search[] {
     return [search];
   }
 
-  // A route has at most 4 flights a day, so a round trip needs no pages.
-  const outbound = { ...search, page: undefined };
   const { from, to } = search;
-  return [outbound, { ...outbound, from: to, to: from, date: returnDate }];
+  return [search, { ...search, from: to, to: from, date: returnDate }];
 }
 
 // The API never sees both dates together. It explains a date that it cannot read.
@@ -360,7 +353,7 @@ function getTitle(
 
 function isSameTrip(one: Trip, other: Trip) {
   const [first, second] = [one, other].map((search) =>
-    getSearchAddress({ ...search, sort: undefined, page: undefined }),
+    getSearchAddress({ ...search, sort: undefined }),
   );
   return first === second;
 }
