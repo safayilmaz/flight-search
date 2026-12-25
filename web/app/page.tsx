@@ -1,4 +1,6 @@
+import { headers } from "next/headers";
 import { FlightSearch } from "./flight-search";
+import { Intro } from "./intro";
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
@@ -18,20 +20,28 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       }
     : null;
 
+  // The link on the "not found" page loads the whole site again, so the intro itself cannot see this.
+  const request = await headers();
+  const isFromOurSite =
+    URL.parse(request.get("referer") ?? "")?.host === request.get("host");
+
   return (
-    <main className="mx-auto w-full max-w-5xl grow px-4 py-10 sm:py-16">
-      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-        Flight search
-      </h1>
-      <p className="mt-3 text-muted">
-        A demo with a made-up airline. All flights and prices are sample data.
-      </p>
-      <FlightSearch
-        search={search}
-        tomorrow={tomorrow}
-        sampleDate={getDateInDays(7)}
-      />
-    </main>
+    <>
+      {!hasSearch && !isFromOurSite && <Intro />}
+      <main className="mx-auto w-full max-w-5xl grow px-4 py-10 sm:py-16">
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+          Flight search
+        </h1>
+        <p className="mt-3 text-muted">
+          A demo with a made-up airline. All flights and prices are sample data.
+        </p>
+        <FlightSearch
+          search={search}
+          tomorrow={tomorrow}
+          sampleDate={getDateInDays(7)}
+        />
+      </main>
+    </>
   );
 }
 
