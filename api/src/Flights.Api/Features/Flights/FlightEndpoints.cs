@@ -15,7 +15,7 @@ public static class FlightEndpoints
         endpoints.MapGet("/api/flights/{id:regex(^[A-Z0-9-]+$):maxlength(20)}", GetAsync);
     }
 
-    private static async Task<Results<Ok<FlightPage>, ValidationProblem>> SearchAsync(
+    public static async Task<Results<Ok<FlightPage>, ValidationProblem>> SearchAsync(
         [AsParameters] FlightRequest request,
         FlightsDbContext database,
         TimeProvider timeProvider,

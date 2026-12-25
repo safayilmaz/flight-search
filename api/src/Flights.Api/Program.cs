@@ -6,6 +6,7 @@ using Flights.Api.Features.Airports;
 using Flights.Api.Features.Flights;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Net.Http.Headers;
+using ModelContextProtocol.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -27,6 +28,11 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
     .WithMethods(HttpMethods.Get)
     .WithExposedHeaders(HeaderNames.RetryAfter)));
+
+// Lambda can send every request to another instance, so the server must not remember its clients.
+builder.Services.AddMcpServer()
+    .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
+    .WithTools<McpTools>();
 
 // Without a connection string the API still starts. Only a request that needs the database fails.
 builder.Services.AddDbContext<FlightsDbContext>(options =>
@@ -53,5 +59,6 @@ app.MapHealthChecks("/health");
 app.MapOpenApi();
 app.MapAirports();
 app.MapFlights();
+app.MapMcp("/mcp");
 
 app.Run();
