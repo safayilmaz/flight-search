@@ -93,6 +93,13 @@
     }
   }
 
+  @keyframes hide-scrollbar {
+    from,
+    to {
+      scrollbar-color: transparent transparent;
+    }
+  }
+
   @keyframes limit {
     to {
       visibility: hidden;
@@ -251,16 +258,15 @@
 @layer base {
   html {
     color-scheme: dark;
-  }
+    /* Always there, so the page never moves and has the same space on both sides */
+    overflow-y: scroll;
+    scrollbar-color: var(--color-control) transparent;
 
-  /* As wide as the window, so a scrollbar covers the edge of the page and does not move it. "scrollbar-gutter" leaves an empty strip next to the pictures. */
-  body {
-    width: 100vw;
-    overflow-x: clip;
-
-    /* On a small window, the scrollbar would touch the cards. */
-    @media (width < 64rem) {
-      padding-right: calc(100vw - 100%);
+    /* As long as the intro, so the scrollbar does not stand out next to the sky */
+    &:has(.animate-limit) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: hide-scrollbar 8s;
+      }
     }
   }
 

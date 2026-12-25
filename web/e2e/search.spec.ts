@@ -418,25 +418,49 @@ test("opens a flight and comes back without waiting", async ({ page }) => {
   await expect(page.locator("[data-plane]")).toHaveCount(0);
 });
 
-test("does not move sideways when the scrollbar goes away", async ({
-  page,
-}) => {
-  // The list is higher than this window, the details are not.
+test("has the same space on both sides at every width", async ({ page }) => {
+  await page.goto(results);
+  await expect(page.getByRole("list")).toBeVisible();
+
+  for (const width of [375, 640, 1023, 1024, 1060, 1280]) {
+    await page.setViewportSize({ width, height: 700 });
+    for (const part of [page.locator("form"), getStrip(page)]) {
+      const { left, right, scrollbar, hidden } = await part.evaluate(
+        (element) => {
+          const box = element.getBoundingClientRect();
+          const { clientWidth, scrollWidth } = document.documentElement;
+          return {
+            left: box.left,
+            right: clientWidth - box.right,
+            scrollbar: innerWidth - clientWidth,
+            hidden: scrollWidth - clientWidth,
+          };
+        },
+      );
+      expect(scrollbar).toBeGreaterThan(0);
+      expect(hidden, `hidden part at ${width} px`).toBe(0);
+      expect(right, `right side at ${width} px`).toBeCloseTo(left, 1);
+    }
+  }
+});
+
+test("does not move sideways on a page without scrolling", async ({ page }) => {
+  // The list is higher than this window, the details are not
   await page.setViewportSize({ width: 1280, height: 950 });
   const heading = page.getByRole("heading", { level: 1 });
-  const readScrollbar = () =>
+  const canScroll = () =>
     page.evaluate(
-      () => window.innerWidth - document.documentElement.clientWidth,
+      () => document.documentElement.scrollHeight > window.innerHeight,
     );
   await page.goto(results);
   const flight = page.getByRole("link", { name: "Flight" }).first();
   await expect(flight).toBeVisible();
   const left = (await heading.boundingBox())?.x;
-  expect(await readScrollbar()).toBeGreaterThan(0);
+  expect(await canScroll()).toBe(true);
 
   await flight.click();
   await expect(heading).toHaveText("Flight details");
-  expect(await readScrollbar()).toBe(0);
+  expect(await canScroll()).toBe(false);
   expect((await heading.boundingBox())?.x).toBe(left);
 });
 

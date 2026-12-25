@@ -316,7 +316,7 @@ function AirportField({
         onKeyDown={handleKey}
       />
       <PlaneIcon isLanding={name === "to"} />
-      <div className="absolute top-20 z-10 w-full min-w-full sm:w-72">
+      <div className="absolute top-20 z-10 w-full min-w-full lg:w-72">
         <div
           role="status"
           className={
