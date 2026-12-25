@@ -2,7 +2,13 @@
 
 import Form from "next/form";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   ApiError,
   type Flight,
@@ -21,7 +27,12 @@ const sampleSearches = [
   { from: "CPH", to: "LHR", title: "Copenhagen to London" },
 ];
 
-const secondaryStyle =
+const sorts = [
+  { sort: undefined, title: "Lowest price" },
+  { sort: "departure", title: "Earliest departure" },
+] as const;
+
+export const secondaryStyle =
   "rounded-lg border border-control px-4 py-3 text-accent hover:border-accent";
 
 export function FlightSearch({
@@ -66,7 +77,14 @@ export function FlightSearch({
 
   const fieldErrors =
     answer?.error instanceof ApiError ? answer.error.fieldErrors : {};
-  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+  const hasFieldErrors = ["from", "to", "date", "passengers"].some(
+    (name) => name in fieldErrors,
+  );
+
+  const page = answer?.page;
+  const pageCount = page ? Math.ceil(page.totalCount / page.pageSize) : 0;
+  // The links to sort stay on the page during the next request, so that they keep the focus.
+  const canSort = search && (lastAnswer?.page?.totalCount ?? 0) > 1;
 
   return (
     <>
@@ -124,6 +142,9 @@ export function FlightSearch({
             </svg>
           </Field>
         </div>
+        {search?.sort && (
+          <input type="hidden" name="sort" value={search.sort} />
+        )}
         <button
           ref={searchButton}
           type="submit"
@@ -134,26 +155,79 @@ export function FlightSearch({
       </Form>
 
       <div role="status" className="mt-10">
-        {search && !answer && <Loading />}
-        {answer?.page && <Summary search={answer.search} page={answer.page} />}
+        {search && !answer && <Loading>Searching for flights…</Loading>}
+        {search && page && <Summary search={search} page={page} />}
         {answer?.error !== undefined && !hasFieldErrors && (
-          <Failure error={answer.error} />
+          <Failure
+            title="The search did not work"
+            error={answer.error}
+            type="submit"
+            form="search"
+          />
         )}
       </div>
 
-      {answer?.page && answer.page.items.length > 0 && (
+      {canSort && (
+        <nav aria-label="Sort by" className="mt-6 flex flex-wrap gap-3 text-sm">
+          {sorts.map(({ sort, title }) => (
+            <Link
+              key={title}
+              href={getSearchAddress({ ...search, sort, page: undefined })}
+              scroll={false}
+              aria-current={sort === search.sort}
+              className="group flex items-center gap-2 rounded-lg border border-control px-3 py-2 text-muted hover:border-accent aria-[current=true]:border-red aria-[current=true]:text-foreground"
+            >
+              <svg
+                aria-hidden
+                viewBox="0 0 16 16"
+                className="hidden size-4 group-aria-[current=true]:block"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+              >
+                <path d="m3 8.5 3.5 3.5L13 5" />
+              </svg>
+              {title}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {search && page && page.items.length > 0 && (
         <ul className="mt-6 grid gap-3">
-          {answer.page.items.map((flight) => (
-            <FlightRow
-              key={flight.id}
-              flight={flight}
-              passengers={answer.search.passengers ?? 1}
-            />
+          {page.items.map((flight) => (
+            <FlightRow key={flight.id} flight={flight} search={search} />
           ))}
         </ul>
       )}
 
-      {(!search || answer?.page?.totalCount === 0) && (
+      {search && page && pageCount > 1 && (
+        <nav aria-label="Pages" className="mt-6 flex items-center gap-4">
+          {page.page > 1 && (
+            <Link
+              href={getSearchAddress({ ...search, page: page.page - 1 })}
+              onClick={keepFocus}
+              className={secondaryStyle}
+            >
+              Previous
+            </Link>
+          )}
+          <p className="text-muted">
+            Page {page.page} of {pageCount}
+          </p>
+          {page.page < pageCount && (
+            <Link
+              href={getSearchAddress({ ...search, page: page.page + 1 })}
+              onClick={keepFocus}
+              className={secondaryStyle}
+            >
+              Next
+            </Link>
+          )}
+        </nav>
+      )}
+
+      {(!search || page?.items.length === 0) && (
         <section className="mt-6">
           <h2 className="text-lg font-bold">Try one of these searches</h2>
           <ul className="mt-3 flex flex-wrap gap-3">
@@ -175,7 +249,20 @@ export function FlightSearch({
   );
 }
 
-function Loading() {
+export function getSearchAddress(search: Search) {
+  const { from, to, date, passengers = 1, sort, page } = search;
+  const query = new URLSearchParams({
+    from,
+    to,
+    date,
+    passengers: String(passengers),
+    ...(sort && { sort }),
+    ...(page && { page: String(page) }),
+  });
+  return `/?${query}`;
+}
+
+export function Loading({ children }: { children: ReactNode }) {
   const [isSlow, setIsSlow] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setIsSlow(true), 1000);
@@ -183,20 +270,16 @@ function Loading() {
   }, []);
 
   return (
-    <p className="text-muted">
+    <p className="min-h-dvh text-muted">
       {isSlow
         ? "The server is starting. This can take a few seconds, please wait."
-        : "Searching for flights…"}
+        : children}
     </p>
   );
 }
 
 function Summary({ search, page }: { search: Search; page: FlightPage }) {
   const [first] = page.items;
-  const day = new Date(search.date).toLocaleDateString("en-GB", {
-    dateStyle: "full",
-    timeZone: "UTC",
-  });
 
   return (
     <>
@@ -205,68 +288,99 @@ function Summary({ search, page }: { search: Search; page: FlightPage }) {
       </h2>
       <p className="mt-1 text-muted">
         {first
-          ? `${page.totalCount} ${page.totalCount === 1 ? "flight" : "flights"} on ${day}`
-          : "We don't fly between these airports."}
+          ? `${page.totalCount} ${page.totalCount === 1 ? "flight" : "flights"} on ${formatDay(search.date)}. Prices are per passenger.`
+          : "Try another date or route."}
       </p>
     </>
   );
 }
 
-function Failure({ error }: { error: unknown }) {
+export function NotFound({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex grow flex-col items-center justify-center text-center">
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
+      <p className="mt-3 text-muted">{children}</p>
+      <Link href="/" className="mt-6 text-accent underline">
+        Search for flights
+      </Link>
+    </div>
+  );
+}
+
+export function Failure({
+  title,
+  error,
+  ...button
+}: { title: string; error: unknown } & ComponentProps<"button">) {
   const isLimit = error instanceof ApiError && error.status === 429;
   return (
     <>
-      <h2 className="text-2xl font-bold tracking-tight">
-        The search did not work
-      </h2>
+      <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
       <ErrorText>
         {isLimit
-          ? "You sent many searches in a short time. Wait a minute and try again."
+          ? "You sent many requests in a short time. Wait a minute and try again."
           : "Something went wrong. Please try again."}
       </ErrorText>
-      <button type="submit" form="search" className={`${secondaryStyle} mt-4`}>
+      <button {...button} className={`${secondaryStyle} mt-4`}>
         Try again
       </button>
     </>
   );
 }
 
-function FlightRow({
-  flight,
-  passengers,
-}: {
-  flight: Flight;
-  passengers: number;
-}) {
-  const { from, to, departsAt, arrivesAt, seatsAvailable } = flight;
+// Works for a date and for a local time, because it only reads the day.
+export function formatDay(time: string) {
+  return new Date(time.slice(0, 10)).toLocaleDateString("en-GB", {
+    dateStyle: "full",
+    timeZone: "UTC",
+  });
+}
+
+export function formatDuration({ departsAt, arrivesAt }: Flight) {
   const minutes = (Date.parse(arrivesAt) - Date.parse(departsAt)) / 60_000;
   const hours = Math.floor(minutes / 60);
-  const duration = [
-    hours && `${hours} h`,
-    minutes % 60 && `${minutes % 60} min`,
-  ]
+  return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`]
     .filter(Boolean)
     .join(" ");
-  const isNextDay = arrivesAt.slice(0, 10) !== departsAt.slice(0, 10);
-  const price = flight.price.toLocaleString("en-GB", {
+}
+
+export function formatPrice({ price, currency }: Flight) {
+  return price.toLocaleString("en-GB", {
     style: "currency",
-    currency: flight.currency,
+    currency,
     trailingZeroDisplay: "stripIfInteger",
   });
+}
 
-  let seatText = "";
+// Empty when there are enough seats.
+export function getSeatText({ seatsAvailable }: Flight, passengers: number) {
   if (seatsAvailable === 0) {
-    seatText = "Sold out";
-  } else if (seatsAvailable < passengers) {
-    seatText = `Only ${seatsAvailable} ${seatsAvailable === 1 ? "seat" : "seats"} left`;
+    return "Sold out";
   }
 
+  return seatsAvailable < passengers
+    ? `Only ${seatsAvailable} ${seatsAvailable === 1 ? "seat" : "seats"} left`
+    : "";
+}
+
+function FlightRow({ flight, search }: { flight: Flight; search: Search }) {
+  const { id, flightNumber, from, to, departsAt, arrivesAt } = flight;
+  const { passengers = 1, sort } = search;
+  const isNextDay = arrivesAt.slice(0, 10) !== departsAt.slice(0, 10);
+  const seatText = getSeatText(flight, passengers);
+
   return (
-    <li className="card flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 tabular-nums sm:p-6">
+    <li className="card relative flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 tabular-nums sm:p-6">
       <div className="flex w-full items-center gap-4 sm:w-1/2">
         <Stop label="Departs" time={departsAt} code={from.iataCode} />
         <p className="grow border-b border-line pb-1 text-center text-sm text-muted">
-          {duration}
+          {formatDuration(flight)}
         </p>
         <Stop
           label="Arrives"
@@ -274,10 +388,19 @@ function FlightRow({
           code={`${to.iataCode}${isNextDay ? " +1 day" : ""}`}
         />
       </div>
-      <p className="text-sm text-muted">{flight.flightNumber}</p>
+      {seatText ? (
+        <p className="text-sm text-muted">Flight {flightNumber}</p>
+      ) : (
+        <Link
+          href={`/flights/${id}?passengers=${passengers}${sort ? `&sort=${sort}` : ""}`}
+          className="text-sm text-accent underline after:absolute after:inset-0"
+        >
+          Flight {flightNumber}
+        </Link>
+      )}
       <div className="text-right sm:w-36">
         <p className={`text-xl font-bold ${seatText && "text-muted"}`}>
-          {price}
+          {formatPrice(flight)}
         </p>
         {seatText && <p className="text-sm">{seatText}</p>}
       </div>

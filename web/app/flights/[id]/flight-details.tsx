@@ -1,0 +1,173 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import {
+  type Airport,
+  ApiError,
+  type Flight,
+  type FlightSearch as Search,
+  getFlight,
+} from "../../../api/client";
+import {
+  Failure,
+  Loading,
+  NotFound,
+  formatDay,
+  formatDuration,
+  formatPrice,
+  getSearchAddress,
+  getSeatText,
+  secondaryStyle,
+} from "../../flight-search";
+
+type Answer = { flight?: Flight; error?: unknown };
+
+export function FlightDetails({
+  id,
+  passengers,
+  sort,
+}: {
+  id: string;
+  passengers: number;
+  sort: Search["sort"];
+}) {
+  const [answer, setAnswer] = useState<Answer>();
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getFlight(id, controller.signal)
+      .then(
+        (flight): Answer => ({ flight }),
+        (error: unknown): Answer => ({ error }),
+      )
+      .then((newAnswer) => {
+        if (!controller.signal.aborted) {
+          setAnswer(newAnswer);
+        }
+      });
+    return () => controller.abort();
+  }, [id]);
+
+  const flight = answer?.flight;
+  const isUnknown =
+    answer?.error instanceof ApiError && answer.error.status === 404;
+
+  return (
+    <main className="mx-auto flex w-full max-w-5xl grow flex-col px-4 py-10 sm:py-16">
+      {!isUnknown && (
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+          Flight details
+        </h1>
+      )}
+      <div role="status" className={isUnknown ? "flex grow flex-col" : "mt-8"}>
+        {!answer && <Loading>Looking for the flight…</Loading>}
+        {flight && (
+          <>
+            <h2 className="text-2xl font-bold tracking-tight">
+              {flight.from.city} to {flight.to.city}
+            </h2>
+            <p className="mt-1 text-muted">
+              Flight {flight.flightNumber}, {formatDuration(flight)}
+            </p>
+          </>
+        )}
+        {isUnknown && (
+          <NotFound title="Flight not found">
+            This flight doesn&apos;t exist or is no longer available.
+          </NotFound>
+        )}
+        {answer?.error !== undefined && !isUnknown && (
+          <Failure
+            title="The flight did not load"
+            error={answer.error}
+            onClick={() => window.location.reload()}
+          />
+        )}
+      </div>
+
+      {flight && (
+        <dl className="card mt-6 grid gap-6 p-4 tabular-nums sm:grid-cols-2 sm:p-6">
+          <Stop
+            label="Departure"
+            time={flight.departsAt}
+            airport={flight.from}
+          />
+          <Stop label="Arrival" time={flight.arrivesAt} airport={flight.to} />
+          <div className="border-t border-line pt-6">
+            <dt className="text-sm text-muted">Seats</dt>
+            <dd className="mt-1 text-xl font-bold">
+              {getSeatText(flight, passengers) ||
+                `${flight.seatsAvailable} left`}
+            </dd>
+          </div>
+          <div className="border-t border-line pt-6">
+            <dt className="text-sm text-muted">Price</dt>
+            <dd className="mt-1 text-xl font-bold">
+              {formatPrice(flight)}{" "}
+              <span className="text-sm font-normal text-muted">
+                per passenger
+              </span>
+            </dd>
+            <dd className="mt-1 text-sm text-muted">
+              This is a demo, so you can&apos;t book this flight.
+            </dd>
+          </div>
+        </dl>
+      )}
+
+      {flight && (
+        <Link
+          href={getSearchAddress({
+            from: flight.from.iataCode,
+            to: flight.to.iataCode,
+            date: flight.departsAt.slice(0, 10),
+            passengers,
+            sort,
+          })}
+          className={`${secondaryStyle} mt-6 self-start`}
+        >
+          Back to results
+        </Link>
+      )}
+    </main>
+  );
+}
+
+function Stop({
+  label,
+  time,
+  airport,
+}: {
+  label: string;
+  time: string;
+  airport: Airport;
+}) {
+  const timeZone = new Intl.DateTimeFormat("en-GB", {
+    timeZone: airport.timeZone,
+    timeZoneName: "long",
+  })
+    .formatToParts(new Date(time))
+    .find(({ type }) => type === "timeZoneName")?.value;
+
+  return (
+    <div>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="mt-1">
+        <time dateTime={time}>
+          <span className="block text-4xl font-bold">{time.slice(11, 16)}</span>
+          <span className="block">{formatDay(time)}</span>
+        </time>
+        <span className="block text-sm text-muted">
+          {timeZone}, UTC{time.slice(19)}
+        </span>
+        <span className="mt-3 block font-bold">
+          {airport.name} ({airport.iataCode})
+        </span>
+        <span className="block text-sm text-muted">
+          {airport.city}, {airport.country}
+        </span>
+      </dd>
+    </div>
+  );
+}

@@ -2,6 +2,7 @@ import {
   act,
   cleanup,
   fireEvent,
+  type Screen,
   render,
   screen,
   within,
@@ -9,6 +10,7 @@ import {
 import axe from "axe-core";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Airport, Flight } from "../api/client";
+import FlightPage from "./flights/[id]/page";
 import HomePage from "./page";
 
 const oslo: Airport = {
@@ -57,7 +59,7 @@ afterEach(() => {
 
 function answerFlights(answer: () => Response | Promise<Response>) {
   fetchMock.mockImplementation(async (url) => {
-    if (url.pathname === "/api/flights") {
+    if (url.pathname.startsWith("/api/flights")) {
       return answer();
     }
     const code = url.searchParams.get("query");
@@ -73,12 +75,16 @@ function pageOf(...items: Flight[]) {
 }
 
 async function openPage(address = "/") {
-  const { searchParams } = new URL(address, "https://example.com");
+  const { pathname, searchParams: query } = new URL(
+    address,
+    "https://example.com",
+  );
+  const searchParams = Promise.resolve(Object.fromEntries(query));
+  const id = pathname.split("/")[2];
   const { container } = render(
-    await HomePage({
-      params: Promise.resolve({}),
-      searchParams: Promise.resolve(Object.fromEntries(searchParams)),
-    }),
+    id
+      ? await FlightPage({ params: Promise.resolve({ id }), searchParams })
+      : await HomePage({ params: Promise.resolve({}), searchParams }),
   );
   await wait(500);
   return container;
@@ -90,6 +96,12 @@ const wait = (milliseconds: number) =>
 function readForm() {
   const form = document.querySelector("form") ?? undefined;
   return Object.fromEntries(new FormData(form));
+}
+
+function readLinks(area: Pick<Screen, "queryAllByRole">) {
+  return area
+    .queryAllByRole("link")
+    .map((link) => [link.textContent, link.getAttribute("href")]);
 }
 
 async function expectNoViolations(container: HTMLElement) {
@@ -213,16 +225,55 @@ test("shows the flights with local times and the seats that are left", async () 
   expect(
     screen.getByRole("heading", { name: "Oslo to New York" }).parentElement
       ?.textContent,
-  ).toContain("4 flights on Thursday, 15 July 2027");
+  ).toContain("4 flights on Thursday, 15 July 2027. Prices are per passenger.");
 
-  const rows = within(screen.getAllByRole("list")[0])
-    .getAllByRole("listitem")
-    .map((row) => row.textContent);
-  expect(rows[0]).toBe("Departs 00:30OSL8 h 5 minArrives 02:35JFKZZ101€412.50");
+  const list = within(screen.getByRole("list"));
+  const rows = list.getAllByRole("listitem").map((row) => row.textContent);
+  expect(rows[0]).toBe(
+    "Departs 00:30OSL8 h 5 minArrives 02:35JFKFlight ZZ101€412.50",
+  );
   expect(rows[1]).toContain("€219Only 2 seats left");
   expect(rows[2]).toContain("Only 1 seat left");
   expect(rows[3]).toContain("Sold out");
   expect(rows[3]).toContain("30 hArrives 00:30JFK +1 day");
+  // Only the first flight has enough seats for three passengers.
+  expect(readLinks(list)).toEqual([
+    ["Flight ZZ101", "/flights/ZZ101-2027-07-15?passengers=3"],
+  ]);
+  await expectNoViolations(container);
+});
+
+test("sorts the flights and goes through the pages", async () => {
+  answerFlights(() =>
+    Response.json({ items: [flight], page: 2, pageSize: 20, totalCount: 41 }),
+  );
+
+  const search = "/?from=OSL&to=JFK&date=2027-07-15&passengers=1";
+  const container = await openPage(`${search}&sort=departure&page=2`);
+
+  expect(fetchMock.mock.calls.map(([url]) => url.search)).toContain(
+    "?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure&page=2",
+  );
+  const sorts = within(screen.getByRole("navigation", { name: "Sort by" }));
+  expect(readLinks(sorts)).toEqual([
+    ["Lowest price", search],
+    ["Earliest departure", `${search}&sort=departure`],
+  ]);
+  expect(sorts.getByRole("link", { current: true }).textContent).toBe(
+    "Earliest departure",
+  );
+  const pages = within(screen.getByRole("navigation", { name: "Pages" }));
+  expect(pages.getByText("Page 2 of 3")).toBeDefined();
+  expect(readLinks(pages)).toEqual([
+    ["Previous", `${search}&sort=departure&page=1`],
+    ["Next", `${search}&sort=departure&page=3`],
+  ]);
+  expect(readLinks(within(screen.getByRole("list")))).toEqual([
+    ["Flight ZZ101", "/flights/ZZ101-2027-07-15?passengers=1&sort=departure"],
+  ]);
+  // A new search keeps the sort and starts at the first page.
+  expect(readForm()).toMatchObject({ sort: "departure" });
+  expect(readForm()).not.toHaveProperty("page");
   await expectNoViolations(container);
 });
 
@@ -283,7 +334,19 @@ test.each([
   [
     "too many requests",
     () => new Response("", { status: 429 }),
-    /many searches/,
+    /many requests/,
+  ],
+  [
+    "a wrong page in the address",
+    () =>
+      Response.json(
+        { errors: { page: ["Use a number from 1 to 100."] } },
+        {
+          status: 400,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    /Something went wrong/,
   ],
 ])("offers to try again after %s", async (_, answer, message) => {
   answerFlights(answer);
@@ -291,6 +354,57 @@ test.each([
   const container = await openPage("/?from=OSL&to=JFK&date=2027-07-15");
 
   expect(screen.getByText(message)).toBeDefined();
+  expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
+  await expectNoViolations(container);
+});
+
+test("shows one flight with the local time and time zone of both airports", async () => {
+  answerFlights(() => Response.json(flight));
+
+  const container = await openPage(
+    "/flights/ZZ101-2027-07-15?passengers=2&sort=departure",
+  );
+
+  expect(fetchMock.mock.calls[0][0].pathname).toBe(
+    "/api/flights/ZZ101-2027-07-15",
+  );
+  expect(screen.getByRole("status").textContent).toBe(
+    "Oslo to New YorkFlight ZZ101, 8 h 5 min",
+  );
+  expect(
+    screen.getAllByRole("definition").map((value) => value.textContent),
+  ).toEqual([
+    "00:30Thursday, 15 July 2027Central European Summer Time, UTC+02:00Oslo Airport (OSL)Oslo, Norway",
+    "02:35Thursday, 15 July 2027Eastern Daylight Time, UTC-04:00John F. Kennedy International Airport (JFK)New York, United States",
+    "9 left",
+    "€412.50 per passenger",
+    "This is a demo, so you can't book this flight.",
+  ]);
+  expect(readLinks(screen)).toEqual([
+    [
+      "Back to results",
+      "/?from=OSL&to=JFK&date=2027-07-15&passengers=2&sort=departure",
+    ],
+  ]);
+  await expectNoViolations(container);
+});
+
+test("offers a new search when the flight does not exist", async () => {
+  answerFlights(() => new Response("", { status: 404 }));
+
+  const container = await openPage("/flights/ZZ999-2027-07-15");
+
+  expect(screen.getByRole("heading").textContent).toBe("Flight not found");
+  expect(readLinks(screen)).toEqual([["Search for flights", "/"]]);
+  await expectNoViolations(container);
+});
+
+test("offers to try again when the flight does not load", async () => {
+  answerFlights(() => Promise.reject(new TypeError("Failed to fetch")));
+
+  const container = await openPage("/flights/ZZ101-2027-07-15");
+
+  expect(screen.getByText(/Something went wrong/)).toBeDefined();
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   await expectNoViolations(container);
 });
