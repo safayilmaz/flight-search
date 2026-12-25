@@ -190,7 +190,7 @@ test("shows the flights with local times and the seats that are left", async () 
   answerFlights(
     pageOf(
       flight,
-      { ...flight, id: "A", seatsAvailable: 2 },
+      { ...flight, id: "A", price: 219, seatsAvailable: 2 },
       { ...flight, id: "B", seatsAvailable: 1 },
       {
         ...flight,
@@ -219,7 +219,7 @@ test("shows the flights with local times and the seats that are left", async () 
     .getAllByRole("listitem")
     .map((row) => row.textContent);
   expect(rows[0]).toBe("Departs 00:30OSL8 h 5 minArrives 02:35JFKZZ101€412.50");
-  expect(rows[1]).toContain("Only 2 seats left");
+  expect(rows[1]).toContain("€219Only 2 seats left");
   expect(rows[2]).toContain("Only 1 seat left");
   expect(rows[3]).toContain("Sold out");
   expect(rows[3]).toContain("30 hArrives 00:30JFK +1 day");
@@ -278,7 +278,7 @@ test.each([
   [
     "no answer",
     () => Promise.reject(new TypeError("Failed to fetch")),
-    /did not answer/,
+    /Something went wrong/,
   ],
   [
     "too many requests",

@@ -112,6 +112,16 @@ export function FlightSearch({
                 <option key={count}>{count}</option>
               ))}
             </select>
+            <svg
+              aria-hidden
+              viewBox="0 0 16 16"
+              className="pointer-events-none absolute top-11 right-3 size-4"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+            >
+              <path d="m3 6 5 5 5-5" />
+            </svg>
           </Field>
         </div>
         <button
@@ -196,7 +206,7 @@ function Summary({ search, page }: { search: Search; page: FlightPage }) {
       <p className="mt-1 text-muted">
         {first
           ? `${page.totalCount} ${page.totalCount === 1 ? "flight" : "flights"} on ${day}`
-          : `This route has no flights on ${day}. We do not fly between all airports.`}
+          : "We don't fly between these airports."}
       </p>
     </>
   );
@@ -212,7 +222,7 @@ function Failure({ error }: { error: unknown }) {
       <ErrorText>
         {isLimit
           ? "You sent many searches in a short time. Wait a minute and try again."
-          : "The server did not answer as expected. Try again in a moment."}
+          : "Something went wrong. Please try again."}
       </ErrorText>
       <button type="submit" form="search" className={`${secondaryStyle} mt-4`}>
         Try again
@@ -241,6 +251,7 @@ function FlightRow({
   const price = flight.price.toLocaleString("en-GB", {
     style: "currency",
     currency: flight.currency,
+    trailingZeroDisplay: "stripIfInteger",
   });
 
   let seatText = "";

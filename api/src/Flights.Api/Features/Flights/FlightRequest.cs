@@ -42,7 +42,7 @@ public record FlightRequest(string? From, string? To, string? Date, string? Pass
         }
         else if (to == from)
         {
-            errors["to"] = ["Use a different airport than the departure airport."];
+            errors["to"] = ["Choose a different airport."];
         }
 
         if (!DateOnly.TryParseExact(Date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
@@ -51,7 +51,7 @@ public record FlightRequest(string? From, string? To, string? Date, string? Pass
         }
         else if (from is not null && !IsInRange(date, from, now))
         {
-            errors["date"] = [$"Use a date from today to {MaxDaysAhead} days ahead. Today is the date at the departure airport."];
+            errors["date"] = [$"Choose a date in the next {MaxDaysAhead} days."];
         }
 
         if (!TryParseNumber(Passengers, MaxPassengers, out var passengers))

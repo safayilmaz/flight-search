@@ -16,7 +16,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     : null;
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:py-16">
+    <main className="mx-auto w-full max-w-5xl grow px-4 py-10 sm:py-16">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
         Flight search
       </h1>
