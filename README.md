@@ -1,6 +1,6 @@
 # Flight search demo
 
-This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights and a web app that searches them.
+This is a small flight search app for a made-up airline. All flights and prices are sample data. I'm still building it. So far there is an API that finds airports and flights, a program that creates sample flights, a web app that searches them and an MCP server, so that AI apps can search too.
 
 Try it at https://safa-flight-search.vercel.app. When nobody has used it for a while, the first search takes a few seconds, because the API has to start. The API describes itself at https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/openapi/v1.json.
 
@@ -59,6 +59,18 @@ You can also search for flights. Change the date to a day in the next 330 days: 
 ### Run the API tests
 
 Run `dotnet test` in the `api` folder. The tests create their own temporary databases and delete them at the end, so they never change `flights`.
+
+## Use it from an AI app
+
+The API is also an MCP server. AI apps that support MCP can use its two tools, `search_airports` and `search_flights`. The tools only read, and there is no login. In Claude Code, add it with this command:
+
+```
+claude mcp add --transport http flight-search https://uknzjegffiw6ifbikcj3ksprh40sagky.lambda-url.eu-north-1.on.aws/mcp
+```
+
+Then ask for example: "What is the cheapest flight from Oslo to Helsinki next Friday?"
+
+To use your own API, start it and take the address http://localhost:5080/mcp.
 
 ## Run the web app
 

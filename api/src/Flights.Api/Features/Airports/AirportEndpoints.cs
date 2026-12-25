@@ -9,7 +9,7 @@ public static class AirportEndpoints
     public static void MapAirports(this IEndpointRouteBuilder endpoints) =>
         endpoints.MapGet("/api/airports", FindAsync);
 
-    private static async Task<Results<Ok<IReadOnlyList<Airport>>, ValidationProblem>> FindAsync(
+    public static async Task<Results<Ok<IReadOnlyList<Airport>>, ValidationProblem>> FindAsync(
         string? query, FlightsDbContext database, CancellationToken cancellationToken)
     {
         query ??= "";

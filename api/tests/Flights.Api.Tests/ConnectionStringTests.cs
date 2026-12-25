@@ -42,9 +42,16 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
         var error = await Assert.ThrowsAnyAsync<Exception>(async () =>
             await scope.ServiceProvider.GetRequiredService<FlightsDbContext>().Flights
                 .AnyAsync(cancellationToken));
+        // The MCP server catches errors itself and writes them to its answer.
+        using var client = api.CreateClient();
+        using var response = await McpTests.PostAsync(
+            client, "tools/call", """{ "name": "search_airports", "arguments": { "query": "oslo" } }""");
+        var answer = await response.Content.ReadAsStringAsync(cancellationToken);
 
+        Assert.Contains("An error occurred", answer, StringComparison.Ordinal);
+        Assert.DoesNotContain("127.0.0.1", answer, StringComparison.Ordinal);
         Assert.NotEmpty(logs.Lines);
-        Assert.All(logs.Lines.Append(error.ToString()), line =>
+        Assert.All([.. logs.Lines, error.ToString(), answer], line =>
             Assert.DoesNotContain(Secret, line, StringComparison.OrdinalIgnoreCase));
     }
 
