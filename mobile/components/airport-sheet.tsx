@@ -11,10 +11,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { type Airport, getAirports } from "../web/api/client";
-import { filterAirports } from "../web/api/format";
+import { type Airport, getAirports } from "../../web/api/client";
+import { filterAirports } from "../../web/api/format";
 import { Text } from "./text";
-import { colors, fonts } from "./theme";
+import { colors, fonts } from "../theme";
 
 type SheetProps = {
   title: string;

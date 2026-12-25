@@ -3,7 +3,7 @@ import { useState } from "react";
 import { Pressable } from "react-native";
 import type { DateFieldProps } from "./date-field";
 import { Text } from "./text";
-import { colors, fonts } from "./theme";
+import { colors, fonts } from "../theme";
 
 // This picker reads the local day, so every date is noon on the phone
 const toLocalDate = (date: string) => new Date(`${date}T12:00`);
