@@ -28,7 +28,7 @@ public sealed class McpTools
 
     [McpServerTool(Name = "search_flights", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description($"Finds direct flights on one day, with the price for one passenger and the seats that are left. {Note}")]
-    public static async Task<DemoFlights> SearchFlightsAsync(
+    public static async Task<DemoAnswer<FlightPage>> SearchFlightsAsync(
         [Description("The IATA code of the departure airport.")] string from,
         [Description("The IATA code of the arrival airport.")] string to,
         [Description("The local date at the departure airport, like 2027-01-31.")] string date,
@@ -41,7 +41,25 @@ public sealed class McpTools
         var request = new FlightRequest(
             from, to, date, passengers?.ToString(CultureInfo.InvariantCulture), sort, Page: null);
         var answer = await FlightEndpoints.SearchAsync(request, database, timeProvider, cancellationToken);
-        return new DemoFlights(Note, GetValue<FlightPage>(answer.Result));
+        return new(Note, GetValue<FlightPage>(answer.Result));
+    }
+
+    [McpServerTool(Name = "find_cheapest_days", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [Description($"Finds the lowest price of every day in a period of up to 31 days, like a whole month. The price is for one passenger. A day without a price has no flight with enough free seats. {Note}")]
+    public static async Task<DemoAnswer<CheapestDays>> FindCheapestDaysAsync(
+        [Description("The IATA code of the departure airport.")] string from,
+        [Description("The IATA code of the arrival airport.")] string to,
+        [Description("The first day, as the local date at the departure airport, like 2027-01-01. Days in the past are left out.")] string startDate,
+        [Description("The last day, like 2027-01-31.")] string endDate,
+        FlightsDbContext database,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken,
+        [Description("The number of passengers. Without a value it is 1.")] int? passengers = null)
+    {
+        var request = new CheapestDaysRequest(
+            from, to, startDate, endDate, passengers?.ToString(CultureInfo.InvariantCulture));
+        var answer = await FlightEndpoints.FindCheapestDaysAsync(request, database, timeProvider, cancellationToken);
+        return new(Note, GetValue<CheapestDays>(answer.Result));
     }
 
     // The model sees the text of an McpException, so it can correct its input and try again.
@@ -54,4 +72,4 @@ public sealed class McpTools
     };
 }
 
-public record DemoFlights(string Note, FlightPage Result);
+public record DemoAnswer<T>(string Note, T Result);

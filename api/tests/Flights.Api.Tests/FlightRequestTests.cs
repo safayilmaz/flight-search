@@ -123,6 +123,39 @@ public class FlightRequestTests
         Assert.Equal(["from", "to", "date", "passengers", "page", "sort"], errors.Keys);
     }
 
+    [Theory]
+    [InlineData("2027-03-01", "2027-03-31", "2027-03-01", "2027-03-31")]
+    [InlineData("2027-03-01", "2027-03-01", "2027-03-01", "2027-03-01")]
+    // Today is 11 January, the last day is 7 December
+    [InlineData("2027-01-01", "2027-01-31", "2027-01-11", "2027-01-31")]
+    [InlineData("2026-12-20", "2027-01-11", "2027-01-11", "2027-01-11")]
+    [InlineData("2027-12-01", "2027-12-31", "2027-12-01", "2027-12-07")]
+    public void Leaves_out_days_that_nobody_can_search(string start, string end, string expectedStart, string expectedEnd)
+    {
+        var request = new CheapestDaysRequest("osl", "IST", start, end, Passengers: null);
+
+        Assert.True(request.TryParse(Airports, Now, out var query, out var errors), string.Join(", ", errors.Keys));
+        Assert.Equal(
+            new CheapestDaysQuery(Airports[0], Airports[2], ParseDate(expectedStart), ParseDate(expectedEnd), Passengers: 1),
+            query);
+    }
+
+    [Theory]
+    [InlineData("2027-03-01", "2027-04-01", "endDate")]
+    [InlineData("2027-03-02", "2027-03-01", "endDate")]
+    [InlineData("2027-01-01", "2027-01-10", "startDate")]
+    [InlineData("2027-12-08", "2027-12-31", "startDate")]
+    [InlineData("0001-01-01", "9999-12-31", "endDate")]
+    public void Needs_1_to_31_days_that_people_can_search(string start, string end, string wrongField)
+    {
+        var request = new CheapestDaysRequest("OSL", "IST", start, end, Passengers: null);
+
+        Assert.False(request.TryParse(Airports, Now, out _, out var errors));
+        Assert.Equal([wrongField], errors.Keys);
+    }
+
+    private static DateOnly ParseDate(string date) => DateOnly.Parse(date, CultureInfo.InvariantCulture);
+
     private static FlightQuery Parse(FlightRequest request)
     {
         Assert.True(request.TryParse(Airports, Now, out var query, out var errors), string.Join(", ", errors.Keys));

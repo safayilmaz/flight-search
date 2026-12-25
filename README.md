@@ -38,7 +38,7 @@ Then ask for example: "Use the flight search demo: what is the cheapest flight f
 
 ![Claude names the cheapest flight from Oslo to Bergen and lists the three other flights](web/public/claude.webp)
 
-The website shows the same flights for the search in the picture.
+The website shows the same flights for the search in the picture. Claude can also compare the days of a whole month: "When is the cheapest day to fly from Oslo to Tromsø in January?"
 
 ## Run it on your computer
 

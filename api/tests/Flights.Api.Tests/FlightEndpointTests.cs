@@ -108,6 +108,44 @@ public sealed class FlightEndpointTests(WebApplicationFactory<Program> factory, 
             body.GetProperty("errors").EnumerateObject().Select(error => error.Name));
     }
 
+    [Fact]
+    public async Task Returns_the_lowest_price_of_every_day()
+    {
+        // Still 28 February in UTC
+        var firstOfMarch = new DateTimeOffset(2027, 2, 28, 23, 0, 0, TimeSpan.Zero);
+        await AddAsync(
+            CreateFlight("DAY-1", "OSL", "BGO", firstOfMarch, price: 99.50m, seats: 2),
+            CreateFlight("DAY-2", "OSL", "BGO", firstOfMarch.AddHours(9), price: 120),
+            CreateFlight("DAY-3", "OSL", "BGO", firstOfMarch.AddDays(2), price: 80, seats: 1));
+
+        var (status, body) = await GetAsync(
+            "/api/flights/cheapest-days?from=osl&to=bgo&startDate=2027-03-01&endDate=2027-03-03&passengers=2");
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        AssertJson(
+            """
+            {
+              "days": [
+                { "date": "2027-03-01", "price": 99.50, "currency": "EUR" },
+                { "date": "2027-03-02", "price": null, "currency": null },
+                { "date": "2027-03-03", "price": null, "currency": null }
+              ]
+            }
+            """,
+            body);
+    }
+
+    [Fact]
+    public async Task Explains_every_wrong_field_of_the_cheapest_days()
+    {
+        var (status, body) = await GetAsync("/api/flights/cheapest-days?from=XXX&startDate=soon&passengers=0");
+
+        Assert.Equal(HttpStatusCode.BadRequest, status);
+        Assert.Equal(
+            ["from", "to", "startDate", "endDate", "passengers"],
+            body.GetProperty("errors").EnumerateObject().Select(error => error.Name));
+    }
+
     [Theory]
     [InlineData("ZZ999-2027-07-15")]
     [InlineData("ZZ101-2027-07-15-and-more")]
