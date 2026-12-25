@@ -21,7 +21,7 @@ public class TimetableTests
             Assert.Equal(route.Value, flightsPerRoute[(route.Key.Destination, route.Key.Origin)]));
     }
 
-    // Clocks change at night. A departure in that hour would not exist on one day of the year.
+    // Clocks change at night, so on one day of the year this hour does not exist
     [Fact]
     public void Has_no_departure_while_the_clocks_change() =>
         Assert.DoesNotContain(Timetable.Flights, flight => flight.Departure.IsBetween(new TimeOnly(1, 0), new TimeOnly(5, 0)));

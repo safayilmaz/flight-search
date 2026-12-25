@@ -12,7 +12,7 @@ public static class FlightEndpoints
     {
         endpoints.MapGet("/api/flights", SearchAsync);
         endpoints.MapGet("/api/flights/cheapest-days", FindCheapestDaysAsync);
-        // The pattern stops characters that PostgreSQL does not accept, like %00.
+        // PostgreSQL does not accept some characters, like %00
         endpoints.MapGet("/api/flights/{id:regex(^[A-Z0-9-]+$):maxlength(20)}", GetAsync);
     }
 

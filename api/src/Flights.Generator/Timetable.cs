@@ -6,10 +6,10 @@ public record TimetableEntry(string FlightNumber, string Origin, string Destinat
 
 public static class Timetable
 {
-    // A code that no real airline uses.
+    // No real airline uses this code
     private const string AirlineCode = "ZZ";
 
-    // Times are local at the airport of departure.
+    // Local times at the airport of departure
     public static IReadOnlyList<TimetableEntry> Flights { get; } =
     [
         .. Route(101, "OSL", "BGO", 320, "07:00 10:30 15:00 19:30", "08:40 12:10 16:40 21:10"),
@@ -38,7 +38,6 @@ public static class Timetable
         .. Route(801, "ARN", "TKU", 260, "08:40 17:30", "11:10 20:00"),
     ];
 
-    // Outbound flights have odd numbers and return flights even numbers.
     private static IEnumerable<TimetableEntry> Route(
         int firstNumber, string home, string away, int distanceKm, string outbound, string inbound) =>
         OneWay(firstNumber, home, away, distanceKm, outbound)

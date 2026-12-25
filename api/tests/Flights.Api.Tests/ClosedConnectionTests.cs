@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Flights.Api.Tests;
 
-// When another test deletes its database, EF Core closes all free connections, also the one that this test needs.
+// A test that deletes its database makes EF Core close all free connections, also ours
 [CollectionDefinition(DisableParallelization = true)]
 public class RunsAlone;
 
@@ -32,7 +32,7 @@ public class ClosedConnectionTests(WebApplicationFactory<Program> factory, TestD
 
     private async Task CloseConnectionsAsync(CancellationToken cancellationToken)
     {
-        // Without pooling this is a new connection and not the one that the API used.
+        // Without pooling, so not the connection of the API
         await using var connection = new NpgsqlConnection($"{database.ConnectionString};Pooling=false");
         await connection.OpenAsync(cancellationToken);
         await using var command = new NpgsqlCommand(

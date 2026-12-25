@@ -10,12 +10,11 @@ Resources:
       Handler: Flights.Api
       Code: ../api/src/Flights.Api/bin/Release/net10.0/linux-x64/publish
       Role: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/flight-search-api
-      # Lambda gives more CPU with more memory. The API needs it for the first request after a quiet time.
+      # More memory is more CPU, and the first request needs it
       MemorySize: 1024
       Timeout: 15
       Environment:
         Variables:
-          # The encrypted parameter with the connection string. The API reads it when it starts.
           ConnectionStringParameter: /flight-search/api/connection-string
           PGSSLROOTCERT: /var/task/supabase-ca.crt
 
@@ -25,7 +24,7 @@ Resources:
       TargetFunctionArn: !GetAtt Api.Arn
       AuthType: NONE
 
-  # A public function URL needs both permissions.
+  # A public function URL needs both permissions
   AllowPublicUrl:
     Type: AWS::Lambda::Permission
     Properties:

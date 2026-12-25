@@ -18,31 +18,31 @@
 
   --color-cheapest: #7fd6a8;
 
-  /* Same as the edges of claude.webp, so the picture can grow with the card next to it */
-  --color-screenshot: #181818;
+  /* Same as the edges of cheapest-day.webp, so the picture can grow */
+  --color-screenshot: #191919;
 
-  /* Only for the sky of the intro. */
+  /* Only for the intro */
   --color-sun: #fff1c9;
   --color-gold: #ffc45c;
   --color-shade: #86a8cf;
 
-  /* Only for the winter landscape behind every page. */
+  /* Only for the landscape */
   --color-night: #0b1626;
   --color-snow: #5a7090;
   --color-stone: #2c3a50;
   --color-pine: #071016;
   --color-aurora: #35c48b;
 
-  /* The negative delay skips the part where the plane fades in, so it is there from the first moment. */
+  /* Negative delay, so the plane is there from the first moment */
   --animate-run: run 2.2s -220ms infinite;
   --animate-climb: climb 2.2s -220ms infinite;
   --animate-enter: enter 200ms ease-out;
 
-  /* The intro. "limit" ends it after 8 seconds, also when the scripts of the page do not run. */
+  /* "limit" ends the intro also without scripts */
   --animate-limit: limit 400ms 7.6s forwards;
   --animate-approach:
     approach 8s linear forwards, glide 2.5s ease-in-out infinite alternate;
-  /* This curve makes the plane grow faster and faster, but without a jump at the end. */
+  /* Faster and faster, but without a jump at the end */
   --animate-pass: pass 1.7s cubic-bezier(0.59, 0, 0.81, 0.4) forwards;
   --animate-clear: clear 800ms 900ms ease-in-out forwards;
   --animate-veil: veil 1.1s ease-in forwards;
@@ -64,7 +64,7 @@
     }
   }
 
-  /* A plane in the diagram and its trail, which is a dash on the same route. The curves fit together, so the speed never jumps: slow at the start, slower before the API. */
+  /* The curves fit together, so the speed never jumps */
   @keyframes flight {
     from {
       offset-distance: 0%;
@@ -90,6 +90,13 @@
     to {
       offset-distance: 133%;
       stroke-dashoffset: -100;
+    }
+  }
+
+  @keyframes hide-scrollbar {
+    from,
+    to {
+      scrollbar-color: transparent transparent;
     }
   }
 
@@ -208,7 +215,6 @@
   background: linear-gradient(135deg, #151315, var(--color-card), #26191c);
 }
 
-/* Everything that can be pressed answers at once. On a card, only the link counts. */
 @utility press {
   transition-property: scale, background-color, border-color;
   transition-duration: 100ms;
@@ -237,13 +243,12 @@
   background: linear-gradient(#050a14, #0b1626 30%, #14263c 48%);
 }
 
-/* The way of the plane in the diagram, the same as in how-it-works.tsx. Without motion, the plane rests in the first part of it. */
+/* Same path as in how-it-works.tsx */
 @utility route {
   offset-path: path("M83 54v60a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v222");
   offset-distance: 26%;
 }
 
-/* Everything in the intro grows out of the point where the plane comes from. */
 @utility depth {
   transform-origin: 50% 58%;
 }
@@ -251,16 +256,15 @@
 @layer base {
   html {
     color-scheme: dark;
-  }
+    /* Always there, so the page never moves and has the same space on both sides */
+    overflow-y: scroll;
+    scrollbar-color: var(--color-control) transparent;
 
-  /* As wide as the window, so a scrollbar covers the edge of the page and does not move it. "scrollbar-gutter" leaves an empty strip next to the pictures. */
-  body {
-    width: 100vw;
-    overflow-x: clip;
-
-    /* On a small window, the scrollbar would touch the cards. */
-    @media (width < 64rem) {
-      padding-right: calc(100vw - 100%);
+    /* As long as the intro, so the scrollbar does not stand out next to the sky */
+    &:has(.animate-limit) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: hide-scrollbar 8s;
+      }
     }
   }
 
@@ -269,7 +273,7 @@
     outline-offset: 2px;
   }
 
-  /* A new page gives the focus to its heading for screen readers. Nobody can press it, so it needs no ring. */
+  /* Gets the focus for screen readers, but nobody can press it */
   h1:focus-visible {
     outline: none;
   }

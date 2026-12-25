@@ -35,8 +35,7 @@ public class FlightConfiguration : IEntityTypeConfiguration<Flight>
         builder.HasOne<Airport>().WithMany().HasForeignKey(flight => flight.Destination)
             .HasConstraintName("fk_flights_destination").OnDelete(DeleteBehavior.Restrict);
 
-        // A search has one origin, one destination and a range of departure times. The range comes last,
-        // because PostgreSQL cannot use the columns after it to narrow the search.
+        // The time comes last, because PostgreSQL cannot narrow a range by the columns after it
         builder.HasIndex(flight => new { flight.Origin, flight.Destination, flight.DepartsAt })
             .HasDatabaseName("ix_flights_origin_destination_departs_at");
     }

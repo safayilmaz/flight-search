@@ -38,7 +38,6 @@ test("sends the search safely and returns the answer", async () => {
   );
 
   expect(answer).toEqual(page);
-  // The sort has no value, so it is not in the address.
   expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
     new URL(
       "https://api.example.com/api/flights?from=Troms%C3%B8+%26+x%3D1&to=HEL&date=2027-02-01&passengers=2",

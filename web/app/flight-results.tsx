@@ -9,7 +9,7 @@ import {
 import { ErrorText } from "./fields";
 import { PageLink, openAddress } from "./navigation";
 
-// The API knows only one direction. A round trip is two searches.
+// The API knows only one direction, so a round trip is two searches
 export type Trip = Search & { returnDate?: string };
 
 const sorts = [
@@ -156,7 +156,6 @@ export function Failure({
   );
 }
 
-// Works for a date and for a local time, because it only reads the day.
 export function formatDay(time: string) {
   return new Date(time.slice(0, 10)).toLocaleDateString("en-GB", {
     dateStyle: "full",
@@ -193,7 +192,6 @@ export function formatPrice(
   });
 }
 
-// Empty when there are enough seats.
 export function getSeatText({ seatsAvailable }: Flight, passengers: number) {
   if (seatsAvailable === 0) {
     return "Sold out";
@@ -250,7 +248,7 @@ export function FlightRow({
   );
 }
 
-// The API sends local times, like 2027-07-15T00:30:00+02:00.
+// Already local, like 2027-07-15T00:30:00+02:00
 function Stop({
   label,
   time,

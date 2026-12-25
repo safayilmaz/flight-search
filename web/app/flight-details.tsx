@@ -21,7 +21,6 @@ import { Loading, planeTime } from "./plane";
 
 type Answer = { flight?: Flight; error?: unknown };
 
-// The address decides what to show.
 export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
   const { pathname, query } = useAddress();
   const shownPath = useRef(pathname);
@@ -32,7 +31,7 @@ export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
       return;
     }
 
-    // The link that had the focus is gone. On the way back, the focus returns to the flight.
+    // The link that had the focus is gone
     const flightLink = [
       ...document.querySelectorAll<HTMLAnchorElement>("main a"),
     ].find((link) => link.pathname === shownPath.current);
@@ -197,7 +196,6 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
 
       {flight && (
         <PageLink
-          // A link without a search leads to the day of the flight.
           address={
             search.has("from")
               ? `/?${query}`
@@ -208,7 +206,7 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
                   passengers,
                 })
           }
-          // One step back in the browser, the list is still at the place where the visitor left it.
+          // One step back keeps the place in the list
           onOpen={(address) =>
             window.history.state?.isFromList
               ? window.history.back()

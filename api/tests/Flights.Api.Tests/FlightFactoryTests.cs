@@ -36,7 +36,7 @@ public class FlightFactoryTests
         Assert.Equal(new TimeSpan(8, 0, 0), TimeZoneInfo.ConvertTime(flight.DepartsAt, Oslo).TimeOfDay);
     }
 
-    // Fixed values show that the result does not depend on the computer or on the day of the test run.
+    // Fixed values, so the result cannot depend on the computer or the day
     [Theory]
     [InlineData(90, 102, 126)]
     [InlineData(45, 112, 90)]

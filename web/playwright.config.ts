@@ -10,7 +10,7 @@ export default defineConfig({
     ...devices["Desktop Chrome"],
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
-    // Playwright hides the scrollbars, but they can move the page.
+    // Playwright hides the scrollbars, but they can move the page
     launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] },
   },
   webServer: [
@@ -21,7 +21,7 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      // The security headers are less strict in development, so the tests need a production build.
+      // The security headers are less strict in development
       command: "npm run build && npm start",
       url: "http://localhost:3000",
       timeout: 120_000,

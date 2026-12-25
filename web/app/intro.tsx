@@ -10,7 +10,7 @@ import {
 } from "react";
 import { loadAirports } from "./fields";
 
-// A cloud is a group of soft circles: x, y and radius.
+// x, y, radius
 const cloud = [
   [-30, -78, 58],
   [44, -70, 66],
@@ -34,7 +34,7 @@ export const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function Intro() {
-  // Only true for the HTML from the server, so a link inside the site never starts the intro.
+  // Only true for the HTML from the server, so a link inside the site never starts it
   const isFirstPage = useSyncExternalStore(
     () => () => {},
     () => false,
@@ -45,7 +45,7 @@ export function Intro() {
   const [isPassing, setIsPassing] = useState(false);
 
   useEffect(() => {
-    // With reduced motion, the styles already hide the intro.
+    // The styles already hide the intro
     if (!isShown || matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
@@ -59,10 +59,10 @@ export function Intro() {
     };
     document.addEventListener("keydown", onKeyDown);
 
-    // The clouds already move before this code runs. That time counts too, so the intro takes 2 seconds.
+    // The clouds move before this code runs, and that time counts too
     const [limit] = overlay.current?.getAnimations() ?? [];
     const elapsed = Number(limit?.currentTime ?? 0);
-    // loadAirports also ends when the API fails.
+    // Also ends when the API fails
     const airports = Promise.race([loadAirports(), wait(5700)]);
     Promise.all([airports, wait(300 - elapsed)]).then(() => setIsPassing(true));
 
@@ -122,7 +122,7 @@ export function Intro() {
           ]}
         />
       </div>
-      {/* The two scales multiply, so the plane keeps its size when it starts to pass. */}
+      {/* The scales multiply, so the plane keeps its size when it starts to pass */}
       <div className="depth absolute inset-0 animate-approach">
         <div className="depth absolute inset-0 group-data-passing:animate-pass">
           <Plane />
@@ -154,7 +154,7 @@ export function Intro() {
           ]}
         />
       </div>
-      {/* A click anywhere ends the intro, so the button needs no handler of its own. */}
+      {/* No handler, because a click anywhere ends the intro */}
       <button
         type="button"
         className="absolute top-4 right-4 rounded-lg border border-control bg-background px-4 py-3 group-data-passing:animate-clear hover:border-accent"
@@ -165,7 +165,7 @@ export function Intro() {
   );
 }
 
-// Every place has x, y, width and height. A negative width turns the cloud around.
+// x, y, width, height. A negative width turns the cloud around
 function Clouds({
   className,
   at,
@@ -184,7 +184,6 @@ function Clouds({
     >
       {children}
       {at.map(([x, y, width, height]) => {
-        // The same cloud in gold, a little closer to the sun, gives the white one a golden edge.
         const distance = Math.hypot(sun.x - x, sun.y - y) / 12;
         const [goldX, goldY] = [
           x + (sun.x - x) / distance,
@@ -303,7 +302,7 @@ function Plane() {
           <path d="m20 4 264-30" className="stroke-foreground" />
           <circle cx="97" cy="27" r="23" className="fill-control" />
           <circle cx="98" cy="22" r="24" className="fill-red" />
-          {/* The second scale turns the mirrored side back, so that both fans turn the same way. */}
+          {/* Turns the mirrored side back, so both fans turn the same way */}
           <g transform={`translate(98 22) scale(${side} 1)`}>
             <circle
               r="20"

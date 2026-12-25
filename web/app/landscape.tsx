@@ -1,15 +1,15 @@
-// A server component would send the whole drawing twice: as HTML and as data for React.
+// On the server, the drawing would be sent twice: as HTML and as data for React
 "use client";
 
 type Point = [x: number, y: number];
 
-// The middle of the page is 0 and one unit is one pixel, so the picture has the same size on every screen.
+// One unit is one pixel, so the picture has the same size on every screen
 const frame = {
   viewBox: "-1300 0 2600 520",
   preserveAspectRatio: "xMidYMin slice",
 };
 
-// Between 0 and 1, and always the same for the same seed. So the landscape never changes.
+// Not Math.random, so the landscape never changes
 function random(seed: number) {
   const value = Math.sin(seed * 127.1) * 43758.5;
   return value - Math.floor(value);
@@ -20,7 +20,6 @@ const count = (length: number) => Array.from({ length }, (_, index) => index);
 const toPath = (points: Point[]) =>
   `M${points.map((point) => point.map(Math.round).join(" ")).join("L")}z`;
 
-// The light comes from the left, so the right side of a mountain is dark.
 function drawMountain([x, top, width]: number[], index: number) {
   const height = 170;
   const steps = [0.05, 0.13, 0.22, 0.32, 0.44, 0.57, 0.7, 0.85, 1];
@@ -38,7 +37,6 @@ function drawMountain([x, top, width]: number[], index: number) {
     x + width * Math.sqrt(part) * (0.12 + getNoise(step, 0.3)),
     top + height * part,
   ]);
-  // Two dark cracks in the bright side, and one bright edge in the dark side.
   const cracks: Point[][] = [
     [
       left[1],
@@ -69,7 +67,7 @@ function drawMountain([x, top, width]: number[], index: number) {
   };
 }
 
-// The top and half the width of every mountain, from the back to the front.
+// x, top, half width
 const farMountains = [
   [-1190, 122, 190],
   [-1010, 142, 170],
@@ -99,7 +97,6 @@ const nearMountains = [
   [1160, 162, 220],
 ].map((mountain, index) => drawMountain(mountain, index + 40));
 
-// A pine is 100 high. The branches hang down, and the snow lies on top of them.
 const pineTiers = count(12).map((tier) => ({ tier, y: 5 + tier * 7.6 }));
 const getBranch = (tier: number, y: number, side: number) =>
   side * (3 + y * 0.25 * (0.8 + random(tier * 3 + side) * 0.4));
@@ -121,7 +118,7 @@ const drawPineSnow = (side: number) =>
     })
     .join("");
 
-// x, foot and height of every tree. The forest is one group that repeats.
+// x, foot, height
 const forest = count(15).map((index) => [
   index * 34 + random(index + 50) * 20,
   250 + random(index + 90) * 12,
@@ -152,7 +149,7 @@ const trees = [
   [196, 264, 94],
 ];
 
-// Every star is a line without length. Its round end makes the point.
+// Lines without length: the round end makes the point
 const stars = [1, 1.5, 2.2].map((size, group) => ({
   size,
   path: count([90, 40, 14][group])
@@ -163,7 +160,6 @@ const stars = [1, 1.5, 2.2].map((size, group) => ({
     .join(""),
 }));
 
-// The light hangs in the sky like a curtain: soft rays next to each other on a wave. It repeats after 1360 pixels.
 function drawCurtain(seed: number, middle: number, height: number) {
   return count(40).map((index) => {
     const angle = (index / 40) * 2 * Math.PI;
@@ -192,7 +188,6 @@ const curtains = [
   },
 ];
 
-// Behind every page. It is in the layout, so it stays when the page changes. On a very wide screen the sides fade out.
 export function Landscape() {
   return (
     <div
@@ -212,7 +207,7 @@ export function Landscape() {
         ))}
       </svg>
       {curtains.map(({ id, className, rays }) => (
-        // The browser moves a box without the processor, but not an SVG.
+        // The browser moves a box without the processor, but not an SVG
         <div
           key={id}
           className={`absolute -inset-x-8 inset-y-0 animate-aurora motion-reduce:animate-none ${className}`}
@@ -356,7 +351,6 @@ function Trees({ at }: { at: number[][] }) {
   ));
 }
 
-// Far away, over the valley between two mountains.
 function Bridge() {
   const arches = count(6).map(
     (index) => `M${index * 20 + 2} 60V13a8 9 0 0 1 16 0V60z`,

@@ -52,7 +52,7 @@ public class AirportSearchTests
         try
         {
             CultureInfo.CurrentCulture = new CultureInfo("tr-TR");
-            // Shows that the test really runs with the Turkish rules.
+            // Fails when the Turkish rules are not active
             Assert.Equal("İST", "ist".ToUpper(CultureInfo.CurrentCulture));
 
             Assert.Equal(["IST"], FindCodes("ist"));

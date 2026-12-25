@@ -1,6 +1,5 @@
 namespace Flights.Generator;
 
-// The closer the departure, the higher the price and the more seats are sold.
 public record BookingStage(int MinDaysLeft, decimal PriceFactor, decimal SoldShare)
 {
     private static readonly BookingStage[] Stages =

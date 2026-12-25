@@ -30,11 +30,11 @@ export function HowItWorks() {
       boxes: [
         [
           "first question",
-          "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people?",
+          "Use the flight search demo: when is the cheapest day to fly from Oslo to Tromsø next month?",
         ],
         [
           "second question",
-          "Use the flight search demo: when is the cheapest day to fly from Oslo to Tromsø next month?",
+          "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people?",
         ],
       ],
     },
@@ -85,13 +85,13 @@ export function HowItWorks() {
           supports it, so AI apps find the same flights as the website.
         </p>
         <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
-          {/* The image component of Next.js writes inline styles, and our Content Security Policy blocks them. */}
+          {/* next/image writes inline styles, and our Content Security Policy blocks them */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/claude.webp"
-            alt="Claude names the cheapest flight from Oslo to Bergen and lists the three other flights"
+            src="/cheapest-day.webp"
+            alt="Claude names 26 January as the cheapest day from Oslo to Tromsø and lists three more cheap days"
             width="1178"
-            height="810"
+            height="786"
             loading="lazy"
             className="h-full w-full rounded-lg border border-line bg-screenshot object-contain"
           />
@@ -138,7 +138,7 @@ export function HowItWorks() {
             </li>
           ))}
         </ul>
-        <p className="mt-6 max-w-2xl">
+        <p className="mt-6">
           The API runs on AWS Lambda, only when someone uses it. The setup is in
           two CloudFormation files in the repository.
         </p>
@@ -201,7 +201,7 @@ function CopyBox({
       .writeText(text)
       .then(
         () => setMessage("Copied"),
-        // The browser can refuse it. One click on the text selects all of it.
+        // The browser can refuse it, but one click still selects the text
         () => setMessage("Not copied"),
       )
       .then(() => setTimeout(() => setMessage(""), 2000));
@@ -236,10 +236,9 @@ function CopyBox({
   );
 }
 
-// From behind "Website", through the API, to behind "Database". The plane follows the same way in globals.css.
+// Same path as in globals.css
 const route = "M83 54v60a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v222";
 
-// The trail is a row of short dashes. The first one is the oldest, so it is the widest and the palest.
 const dashes = Array.from({ length: 15 }, (_, index) => index);
 
 function Diagram() {
@@ -351,7 +350,7 @@ function Flight({ delay = "" }: { delay?: string }) {
   );
 }
 
-// Its nose points to the right. The route goes through its tail, so the trail always starts there.
+// The route goes through the tail, so the trail starts there
 function PlaneFromAbove() {
   return (
     <g transform="translate(11) scale(0.9)">

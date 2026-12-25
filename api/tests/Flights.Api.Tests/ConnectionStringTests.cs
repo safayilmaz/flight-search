@@ -16,11 +16,11 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
 
     public static TheoryData<string> WrongConnectionStrings { get; } =
     [
-        // Nothing listens on port 1.
+        // Nothing listens on port 1
         $"Host=127.0.0.1;Port=1;Username=nobody;Password={Secret}",
-        // The Supabase dashboard shows this format. Npgsql repeats all of it in its own error.
+        // The format of the Supabase dashboard. Npgsql repeats all of it in its error
         $"postgresql://nobody:{Secret}@127.0.0.1:1/postgres?pgbouncer=true",
-        // A semicolon in the password starts a new setting.
+        // A semicolon in the password starts a new setting
         $"Host=127.0.0.1;Port=1;Username=nobody;Password=a;{Secret}=b",
     ];
 
@@ -33,16 +33,16 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
         using var api = factory.WithWebHostBuilder(builder => builder
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:Flights", connectionString)
-            // Only a filter for one provider is stronger than the levels in appsettings.json.
+            // Only a filter for one provider is stronger than appsettings.json
             .ConfigureLogging(logging => logging.AddProvider(logs).AddFilter<LogCollector>(null, LogLevel.Trace)));
         await using var scope = api.Services.CreateAsyncScope();
-        // The API can be ready before it has written all lines of its start.
+        // The API can be ready before it has written all lines
         await logs.HostStarted.WaitAsync(TimeSpan.FromSeconds(30), cancellationToken);
 
         var error = await Assert.ThrowsAnyAsync<Exception>(async () =>
             await scope.ServiceProvider.GetRequiredService<FlightsDbContext>().Flights
                 .AnyAsync(cancellationToken));
-        // The MCP server catches errors itself and writes them to its answer.
+        // The MCP server catches errors itself and writes them to its answer
         using var client = api.CreateClient();
         using var response = await McpTests.PostAsync(
             client, "tools/call", """{ "name": "search_airports", "arguments": { "query": "oslo" } }""");
@@ -61,7 +61,6 @@ public sealed class ConnectionStringTests(WebApplicationFactory<Program> factory
 
         public ConcurrentQueue<string> Lines { get; } = [];
 
-        // .NET writes this line at Debug level when the start is complete.
         public Task HostStarted => _hostStarted.Task;
 
         public ILogger CreateLogger(string categoryName) => this;

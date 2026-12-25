@@ -4,11 +4,9 @@ namespace Flights.Api.Features.Flights;
 
 public static class FlightSearch
 {
-    // Builds the query, but does not run it. The database does the filtering and the sorting.
     public static IQueryable<Flight> Find(IQueryable<Flight> flights, FlightQuery query, DateTimeOffset now)
     {
         var bySeats = FindOnRoute(flights, query.From, query.To, query.Date, query.Date, now)
-            // Enough seats for everyone, then too few seats, then sold out.
             .OrderBy(flight => flight.SeatsAvailable >= query.Passengers ? 0 : flight.SeatsAvailable > 0 ? 1 : 2);
 
         var byChosenSort = query.Sort switch
@@ -19,7 +17,7 @@ public static class FlightSearch
             _ => throw new ArgumentOutOfRangeException(nameof(query)),
         };
 
-        // The ID comes last, so that flights with equal values keep their order from page to page.
+        // The ID last, so equal flights keep their order from page to page
         return byChosenSort.ThenBy(flight => flight.DepartsAt).ThenBy(flight => flight.Id);
     }
 
