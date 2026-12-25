@@ -18,18 +18,47 @@ const sorts = [
 ] as const;
 
 export const secondaryStyle =
-  "rounded-lg border border-control px-4 py-3 text-accent hover:border-accent";
+  "press rounded-lg border border-control px-4 py-3 text-accent hover:border-accent active:bg-line";
 
-export function SortLinks({ search }: { search: Trip }) {
+// A real link, so it also opens in a new tab. In this tab, the page opens the search itself.
+export function SearchLink({
+  address,
+  onOpen,
+  ...link
+}: ComponentProps<"a"> & {
+  address: string;
+  onOpen: (address: string) => void;
+}) {
+  return (
+    <a
+      {...link}
+      href={address}
+      onClick={(event) => {
+        if (!event.ctrlKey && !event.metaKey && !event.shiftKey) {
+          event.preventDefault();
+          onOpen(address);
+        }
+      }}
+    />
+  );
+}
+
+export function SortLinks({
+  search,
+  onSort,
+}: {
+  search: Trip;
+  onSort: (address: string) => void;
+}) {
   return (
     <nav aria-label="Sort by" className="mt-6 flex flex-wrap gap-3 text-sm">
       {sorts.map(({ sort, title }) => (
-        <Link
+        <SearchLink
           key={title}
-          href={getSearchAddress({ ...search, sort })}
-          scroll={false}
+          address={getSearchAddress({ ...search, sort })}
+          onOpen={onSort}
           aria-current={sort === search.sort}
-          className="group flex items-center gap-2 rounded-lg border border-control px-3 py-2 text-muted hover:border-accent aria-[current=true]:border-red aria-[current=true]:text-foreground"
+          className="press group flex items-center gap-2 rounded-lg border border-control px-3 py-2 text-muted hover:border-accent active:bg-line aria-[current=true]:border-red aria-[current=true]:text-foreground"
         >
           <svg
             aria-hidden
@@ -42,7 +71,7 @@ export function SortLinks({ search }: { search: Trip }) {
             <path d="m3 8.5 3.5 3.5L13 5" />
           </svg>
           {title}
-        </Link>
+        </SearchLink>
       ))}
     </nav>
   );
@@ -181,7 +210,7 @@ export function FlightRow({
   const seatText = getSeatText(flight, passengers);
 
   return (
-    <li className="card relative flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 tabular-nums sm:p-6">
+    <li className="card press relative flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 tabular-nums sm:p-6">
       <div className="flex w-full items-center gap-4 sm:w-1/2">
         <Stop label="Departs" time={departsAt} code={from.iataCode} />
         <p className="grow border-b border-line pb-1 text-center text-sm text-muted">

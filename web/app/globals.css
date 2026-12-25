@@ -7,16 +7,24 @@
   --color-muted: #b3adaf;
   --color-red: #cf2338;
   --color-red-hover: #d92b40;
+  --color-red-pressed: #a51a2c;
   --color-on-red: #ffffff;
   --color-accent: #f4808a;
   --color-line: rgba(255, 255, 255, 0.1);
   --color-control: #7e7276;
   --color-error: #f5b942;
 
+  /* Only for the sky of the intro. */
+  --color-sun: #fff1c9;
+  --color-gold: #ffc45c;
+  --color-shade: #86a8cf;
+
   /* Short waits end before the plane shows up. */
   --animate-appear: appear 0s 300ms backwards;
-  --animate-run: run 2.2s 300ms infinite backwards;
-  --animate-climb: climb 2.2s 300ms infinite backwards;
+  /* The negative delay skips the part where the plane fades in, so it is there from the first moment. */
+  --animate-run: run 2.2s -220ms infinite;
+  --animate-climb: climb 2.2s -220ms infinite;
+  --animate-enter: enter 200ms ease-out;
 
   /* The intro. "limit" ends it after 8 seconds, also when the scripts of the page do not run. */
   --animate-limit: limit 400ms 7.6s forwards;
@@ -24,7 +32,7 @@
     approach 8s linear forwards, glide 2.5s ease-in-out infinite alternate;
   /* This curve makes the plane grow faster and faster, but without a jump at the end. */
   --animate-pass: pass 1.7s cubic-bezier(0.59, 0, 0.81, 0.4) forwards;
-  --animate-clear: clear 500ms 1.2s forwards;
+  --animate-clear: clear 800ms 900ms ease-in-out forwards;
   --animate-veil: veil 1.1s ease-in forwards;
   --animate-drift: drift 8s linear forwards;
   --animate-fly: fly 4s ease-in infinite;
@@ -96,6 +104,13 @@
     }
   }
 
+  @keyframes enter {
+    from {
+      translate: 0 8px;
+      opacity: 0;
+    }
+  }
+
   @keyframes appear {
     from {
       visibility: hidden;
@@ -144,18 +159,29 @@
   background: linear-gradient(135deg, #151315, #1c1719, #26191c);
 }
 
+/* Everything that can be pressed answers at once. On a card, only the link counts. */
+@utility press {
+  transition-property: scale, background-color, border-color;
+  transition-duration: 100ms;
+
+  &:active:not(li),
+  &[data-pressed] {
+    scale: 0.96;
+  }
+
+  &:has(a:active) {
+    scale: 0.985;
+    border-color: var(--color-accent);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    scale: none !important;
+  }
+}
+
 @utility sky {
-  background:
-    radial-gradient(
-      70vmax 26vmax at 50% 62%,
-      color-mix(in srgb, var(--color-red) 26%, transparent),
-      transparent
-    ),
-    linear-gradient(
-      var(--color-background),
-      #1c1719 60%,
-      var(--color-background)
-    );
+  background: linear-gradient(#0a1f3f, #1f5596 30%, #8fc1e6 60%, #4b86bf);
 }
 
 /* Everything in the intro grows out of the point where the plane comes from. */

@@ -15,6 +15,9 @@ import { proxy } from "../proxy";
 import { filterAirports } from "./fields";
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const oslo: Airport = {
   iataCode: "OSL",
@@ -102,6 +105,7 @@ function answerRoundTrip(
 }
 
 async function openPage(address = "/") {
+  window.history.replaceState(null, "", address);
   const { pathname, searchParams: query } = new URL(
     address,
     "https://example.com",
@@ -115,7 +119,8 @@ async function openPage(address = "/") {
       ? await FlightPage({ params: Promise.resolve({ id }), searchParams })
       : await HomePage({ params: Promise.resolve({}), searchParams }),
   );
-  await wait(500);
+  // The plane stays for 600 ms.
+  await wait(600);
   return container;
 }
 
@@ -366,6 +371,61 @@ test("shows the flights with local times and the seats that are left", async () 
     ],
   ]);
   await expectNoViolations(container);
+});
+
+test("answers a click at once and shows the plane for 600 ms", async () => {
+  answerFlights(pageOf(flight));
+  await openPage();
+
+  fireEvent.click(screen.getByRole("link", { name: "Oslo to Helsinki" }));
+
+  const button = screen.getByRole("button", { name: "Searching…" });
+  expect(document.activeElement).toBe(button);
+  expect(screen.getByText("Searching for flights…")).toBeDefined();
+  expect(window.location.search).toBe(
+    "?from=OSL&to=HEL&date=2027-01-02&passengers=1",
+  );
+  await wait(590);
+  expect(screen.queryByRole("listitem")).toBeNull();
+  await wait(10);
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+
+  // The form has not changed, but the button still starts a new search.
+  fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
+  expect(screen.getByRole("button", { name: "Searching…" })).toBeDefined();
+  expect(screen.queryByRole("listitem")).toBeNull();
+  await wait(600);
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(
+    fetchMock.mock.calls.filter(([url]) => url.pathname === "/api/flights"),
+  ).toHaveLength(2);
+});
+
+test.each([
+  ["at once", 200, 200],
+  ["after the plane was there for 600 ms", 310, 900],
+])("puts the new order in place %s", async (_, answerTime, showTime) => {
+  const later = { ...flight, id: "A", flightNumber: "ZZ105" };
+  answerFlights(pageOf(flight, later));
+  await openPage("/?from=OSL&to=JFK&date=2027-07-15");
+  const readFlights = () =>
+    screen.getAllByRole("link", { name: /Flight/ }).map((a) => a.textContent);
+  answerFlights(async () => {
+    await new Promise((resolve) => setTimeout(resolve, answerTime));
+    return pageOf(later, flight)();
+  });
+
+  fireEvent.click(screen.getByRole("link", { name: "Earliest departure" }));
+
+  expect(screen.getByRole("link", { current: true }).textContent).toBe(
+    "Earliest departure",
+  );
+  expect(screen.getByRole("button", { name: "Search flights" })).toBeDefined();
+  await wait(showTime - 10);
+  expect(readFlights()).toEqual(["Flight ZZ101", "Flight ZZ105"]);
+  await wait(10);
+  expect(readFlights()).toEqual(["Flight ZZ105", "Flight ZZ101"]);
+  expect(screen.queryByText("Searching for flights…")).toBeNull();
 });
 
 test("sorts the flights", async () => {

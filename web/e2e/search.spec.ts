@@ -34,14 +34,17 @@ test.describe("on a phone", () => {
     await page.getByLabel("Passengers").selectOption("2");
     await page.getByRole("button", { name: "Search flights" }).tap();
     await expect(page).toHaveURL(results);
+    // The form fills the screen, so the page moves to the results.
+    await expect(
+      page.getByRole("link", { name: "Flight" }).first(),
+    ).toBeInViewport();
 
     await page.getByRole("link", { name: "Earliest departure" }).tap();
     await expect(page).toHaveURL(`${results}&sort=departure`);
     const flight = page.getByRole("link", { name: "Flight" }).first();
     await expect(flight).toBeVisible();
-    // Every row starts with the time of departure.
+    await expectOrder(page.getByRole("list"));
     const rows = await page.getByRole("listitem").allTextContents();
-    expect(rows).toEqual(rows.toSorted());
 
     const name = await flight.innerText();
     await flight.tap();
@@ -125,11 +128,8 @@ test("finds a round trip and comes back from a return flight", async ({
   await expect(page).toHaveURL(`${roundTrip}&sort=departure`);
   const lists = page.getByRole("list");
   await expect(lists).toHaveCount(2);
-  // Every row starts with the time of departure.
-  for (const list of await lists.all()) {
-    const rows = await list.getByRole("listitem").allTextContents();
-    expect(rows).toEqual(rows.toSorted());
-  }
+  await expectOrder(lists.first());
+  await expectOrder(lists.last());
 
   await lists.last().getByRole("link", { name: "Flight" }).first().click();
   await expect(
@@ -155,6 +155,51 @@ test("suggests other searches when there are no flights", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Flight" }).first(),
   ).toBeVisible();
+});
+
+test("keeps the search in the address", async ({ page }) => {
+  const passengers = page.getByLabel("Passengers");
+  const flight = page.getByRole("link", { name: "Flight" }).first();
+  await page.goto(results);
+  await passengers.selectOption("3");
+  await page.getByRole("button", { name: "Search flights" }).click();
+  await expect(page).toHaveURL(results.replace("passengers=2", "passengers=3"));
+
+  await page.reload();
+  await expect(flight).toBeVisible();
+  await expect(passengers).toHaveValue("3");
+
+  await page.goBack();
+  await expect(page).toHaveURL(results);
+  await expect(passengers).toHaveValue("2");
+  await expect(flight).toBeVisible();
+});
+
+test("sorts without moving the page", async ({ page }) => {
+  await page.goto(results);
+  const rows = page.getByRole("listitem");
+  await expect(rows.first()).toBeVisible();
+  const readHeight = () =>
+    page.evaluate(() => document.documentElement.scrollHeight);
+  const height = await readHeight();
+  let sendFlights = () => {};
+  const isReady = new Promise<void>((resolve) => (sendFlights = resolve));
+  await page.route("**/api/flights?*", async (route) => {
+    await isReady;
+    await route.continue();
+  });
+
+  await page.getByRole("link", { name: "Earliest departure" }).click();
+  // The text belongs to the plane, which is not there for a short wait.
+  const plane = page.getByText("Searching for flights…");
+  expect(await plane.isVisible()).toBe(false);
+  await expect(plane).toBeVisible();
+  await expect(rows.first()).toBeVisible();
+  expect(await readHeight()).toBe(height);
+
+  sendFlights();
+  await expect(plane).toBeHidden();
+  expect(await readHeight()).toBe(height);
 });
 
 test("tries again after the API was down", async ({ page }) => {
@@ -290,6 +335,14 @@ test.describe("the intro", () => {
     await context.close();
   });
 });
+
+// Every row starts with the time of departure. The old order stays until the new one is here.
+function expectOrder(list: Locator) {
+  return expect(async () => {
+    const rows = await list.getByRole("listitem").allTextContents();
+    expect(rows).toEqual(rows.toSorted());
+  }).toPass({ timeout: 5000 });
+}
 
 function getSkip(page: Page) {
   return page.getByRole("button", { name: "Skip" });
