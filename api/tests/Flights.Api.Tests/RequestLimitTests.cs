@@ -52,7 +52,6 @@ public class RequestLimitTests(WebApplicationFactory<Program> factory) : IClassF
 
         Assert.Equal(StatusCodes.Status429TooManyRequests, response.StatusCode);
         Assert.Equal("http://localhost:3000", response.Headers.AccessControlAllowOrigin);
-        Assert.Equal("Retry-After", response.Headers.AccessControlExposeHeaders);
     }
 
     private async Task UseAllRequestsAsync(string address)

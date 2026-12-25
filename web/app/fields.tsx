@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Airport, findAirports } from "../api/client";
+import { type Airport, getAirports } from "../api/client";
 import { Loading, PlaneIcon } from "./plane";
 
 type FieldProps = { name: string; label: string; error?: string };
@@ -70,7 +70,7 @@ let loadedAirports: Airport[] | undefined;
 
 // The list is empty when the request failed. The next search tries again.
 export function loadAirports() {
-  airportRequest ??= findAirports("").then(
+  airportRequest ??= getAirports().then(
     (airports) => (loadedAirports = airports),
     () => {
       airportRequest = undefined;

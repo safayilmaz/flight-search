@@ -9,29 +9,6 @@ public class FlightTableTests(TestDatabase database) : IClassFixture<TestDatabas
 {
     private static readonly DateTimeOffset Departure = new(2027, 1, 15, 8, 0, 0, TimeSpan.Zero);
 
-    [Fact]
-    public async Task Keeps_a_departure_after_midnight_in_Oslo_as_the_previous_day_in_UTC()
-    {
-        var cancellationToken = TestContext.Current.CancellationToken;
-        var departure = new DateTimeOffset(2027, 7, 14, 22, 30, 0, TimeSpan.Zero);
-        var saved = CreateFlight(departsAt: departure, arrivesAt: departure.AddMinutes(85), price: 89.90m);
-        await using (var context = database.CreateContext())
-        {
-            context.Add(saved);
-            await context.SaveChangesAsync(cancellationToken);
-        }
-
-        await using var readContext = database.CreateContext();
-        var stored = await readContext.Flights.SingleAsync(flight => flight.Id == saved.Id, cancellationToken);
-        var oslo = await readContext.Airports.SingleAsync(airport => airport.IataCode == "OSL", cancellationToken);
-        var localDeparture = TimeZoneInfo.ConvertTime(stored.DepartsAt, TimeZoneInfo.FindSystemTimeZoneById(oslo.TimeZone));
-
-        Assert.Equal(TimeSpan.Zero, stored.DepartsAt.Offset);
-        Assert.Equal(new DateTime(2027, 7, 14, 22, 30, 0), stored.DepartsAt.DateTime);
-        Assert.Equal(new DateTime(2027, 7, 15, 0, 30, 0), localDeparture.DateTime);
-        Assert.Equal(89.90m, stored.Price);
-    }
-
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

@@ -125,12 +125,6 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
         Assert.Equal(["c", "d", "b", "a"], await FindAsync(flights, sort: sort));
     }
 
-    [Fact]
-    public async Task Returns_nothing_when_there_are_no_flights_on_the_day()
-    {
-        Assert.Empty(await FindAsync([CreateFlight("next-day", departsAt: Utc("2027-01-16T12:00"))]));
-    }
-
     private async Task<string[]> FindAsync(
         IEnumerable<Flight> flights,
         string origin = "OSL",

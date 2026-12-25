@@ -34,15 +34,6 @@ public sealed class AirportEndpointTests(WebApplicationFactory<Program> factory,
             body);
     }
 
-    [Fact]
-    public async Task Returns_an_empty_list_when_nothing_matches()
-    {
-        var (status, body) = await GetAsync("/api/airports?query=paris");
-
-        Assert.Equal(HttpStatusCode.OK, status);
-        AssertJson("[]", body);
-    }
-
     [Theory]
     [InlineData("/api/airports")]
     [InlineData("/api/airports?query=")]

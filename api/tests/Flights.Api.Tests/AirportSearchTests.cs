@@ -77,14 +77,6 @@ public class AirportSearchTests
         Assert.Equal(["BER", "BGO", "BRN", "AAA"], AirportSearch.Find(airports, "ber").Select(airport => airport.IataCode));
     }
 
-    [Fact]
-    public void Returns_at_most_10_airports()
-    {
-        var airports = Enumerable.Range(0, 11).Select(i => Create($"X{i}", $"City {i}", "Airport"));
-
-        Assert.Equal(10, AirportSearch.Find(airports, "city").Count);
-    }
-
     [Theory]
     [InlineData("os", true)]
     [InlineData("o", false)]

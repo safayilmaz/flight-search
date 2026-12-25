@@ -119,7 +119,7 @@ export function FlightDetails({ id, query }: { id: string; query: string }) {
 
       {flight && (
         <Link
-          // An older link has only the passengers and the sort.
+          // A link without a search leads to the day of the flight.
           href={
             search.has("from")
               ? `/?${query}`
@@ -128,10 +128,6 @@ export function FlightDetails({ id, query }: { id: string; query: string }) {
                   to: flight.to.iataCode,
                   date: flight.departsAt.slice(0, 10),
                   passengers,
-                  sort:
-                    search.get("sort") === "departure"
-                      ? "departure"
-                      : undefined,
                 })
           }
           className={`${secondaryStyle} mt-6 self-start`}

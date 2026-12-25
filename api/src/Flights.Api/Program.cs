@@ -5,7 +5,6 @@ using Flights.Api.Data;
 using Flights.Api.Features.Airports;
 using Flights.Api.Features.Flights;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Net.Http.Headers;
 using ModelContextProtocol.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -26,8 +25,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddRequestLimit();
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
-    .WithMethods(HttpMethods.Get)
-    .WithExposedHeaders(HeaderNames.RetryAfter)));
+    .WithMethods(HttpMethods.Get)));
 
 // Lambda can send every request to another instance, so the server must not remember its clients.
 builder.Services.AddMcpServer(options => options.ServerInfo = new()

@@ -181,7 +181,7 @@ test("starts with tomorrow, one passenger and three searches to try", async () =
     "/?from=CPH&to=LHR&date=2027-01-02&passengers=1",
   ]);
   expect(fetchMock.mock.calls.map(([url]) => url.href)).toEqual([
-    "https://api.example.com/api/airports?query=",
+    "https://api.example.com/api/airports",
   ]);
   await expectNoViolations(container);
 });
@@ -368,16 +368,14 @@ test("shows the flights with local times and the seats that are left", async () 
   await expectNoViolations(container);
 });
 
-test("sorts the flights and goes through the pages", async () => {
-  answerFlights(() =>
-    Response.json({ items: [flight], page: 2, pageSize: 20, totalCount: 41 }),
-  );
+test("sorts the flights", async () => {
+  answerFlights(pageOf(flight, { ...flight, id: "A", seatsAvailable: 0 }));
 
   const search = "/?from=OSL&to=JFK&date=2027-07-15&passengers=1";
-  const container = await openPage(`${search}&sort=departure&page=2`);
+  const container = await openPage(`${search}&sort=departure`);
 
   expect(fetchMock.mock.calls.map(([url]) => url.search)).toContain(
-    "?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure&page=2",
+    "?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure",
   );
   const sorts = within(screen.getByRole("navigation", { name: "Sort by" }));
   expect(readLinks(sorts)).toEqual([
@@ -387,21 +385,14 @@ test("sorts the flights and goes through the pages", async () => {
   expect(sorts.getByRole("link", { current: true }).textContent).toBe(
     "Earliest departure",
   );
-  const pages = within(screen.getByRole("navigation", { name: "Pages" }));
-  expect(pages.getByText("Page 2 of 3")).toBeDefined();
-  expect(readLinks(pages)).toEqual([
-    ["Previous", `${search}&sort=departure&page=1`],
-    ["Next", `${search}&sort=departure&page=3`],
-  ]);
   expect(readLinks(within(screen.getByRole("list")))).toEqual([
     [
       "Flight ZZ101",
-      "/flights/ZZ101-2027-07-15?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure&page=2",
+      "/flights/ZZ101-2027-07-15?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure",
     ],
   ]);
-  // A new search keeps the sort and starts at the first page.
+  // A new search keeps the sort.
   expect(readForm()).toMatchObject({ sort: "departure" });
-  expect(readForm()).not.toHaveProperty("page");
   await expectNoViolations(container);
 });
 
@@ -616,10 +607,10 @@ test.each([
     /many requests/,
   ],
   [
-    "a wrong page in the address",
+    "an error in a field that the form does not have",
     () =>
       Response.json(
-        { errors: { page: ["Use a number from 1 to 100."] } },
+        { errors: { sort: ["Use price, departure or duration."] } },
         {
           status: 400,
           headers: { "Content-Type": "application/problem+json" },
@@ -640,9 +631,7 @@ test.each([
 test("shows one flight with the local time and time zone of both airports", async () => {
   answerFlights(() => Response.json(flight));
 
-  const container = await openPage(
-    "/flights/ZZ101-2027-07-15?passengers=2&sort=departure",
-  );
+  const container = await openPage("/flights/ZZ101-2027-07-15?passengers=2");
 
   expect(fetchMock.mock.calls[0][0].pathname).toBe(
     "/api/flights/ZZ101-2027-07-15",
@@ -661,10 +650,7 @@ test("shows one flight with the local time and time zone of both airports", asyn
     "This is a demo, so you can't book this flight.",
   ]);
   expect(readLinks(screen)).toEqual([
-    [
-      "Back to results",
-      "/?from=OSL&to=JFK&date=2027-07-15&passengers=2&sort=departure",
-    ],
+    ["Back to results", "/?from=OSL&to=JFK&date=2027-07-15&passengers=2"],
   ]);
   await expectNoViolations(container);
 });

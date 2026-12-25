@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { findAirports, getFlight, searchFlights } from "./client";
+import { getAirports, getFlight, searchFlights } from "./client";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -21,31 +21,29 @@ function answerWith(body: string, status: number, contentType: string) {
   );
 }
 
-test("sends the search text safely and returns the answer", async () => {
-  const airports = [{ iataCode: "TOS" }];
-  fetchMock.mockResolvedValue(Response.json(airports));
+test("sends the search safely and returns the answer", async () => {
+  const page = { items: [], page: 1, pageSize: 20, totalCount: 0 };
+  fetchMock.mockResolvedValue(Response.json(page));
   const { signal } = new AbortController();
 
-  const answer = await findAirports("Tromsø & x=1", signal);
-
-  expect(answer).toEqual(airports);
-  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
-    new URL("https://api.example.com/api/airports?query=Troms%C3%B8+%26+x%3D1"),
-    { signal },
+  const answer = await searchFlights(
+    {
+      from: "Tromsø & x=1",
+      to: "HEL",
+      date: "2027-02-01",
+      passengers: 2,
+      sort: undefined,
+    },
+    signal,
   );
-});
 
-test("leaves out search values that are not set", async () => {
-  await searchFlights({
-    from: "OSL",
-    to: "HEL",
-    date: "2027-02-01",
-    passengers: 2,
-    sort: undefined,
-  });
-
-  expect(String(fetchMock.mock.lastCall?.[0])).toBe(
-    "https://api.example.com/api/flights?from=OSL&to=HEL&date=2027-02-01&passengers=2",
+  expect(answer).toEqual(page);
+  // The sort has no value, so it is not in the address.
+  expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+    new URL(
+      "https://api.example.com/api/flights?from=Troms%C3%B8+%26+x%3D1&to=HEL&date=2027-02-01&passengers=2",
+    ),
+    { signal },
   );
 });
 
@@ -65,7 +63,7 @@ test("gives the wrong fields of a refused search", async () => {
     "application/problem+json",
   );
 
-  await expect(findAirports("x")).rejects.toMatchObject({
+  await expect(getAirports()).rejects.toMatchObject({
     status: 400,
     fieldErrors: errors,
   });
@@ -86,6 +84,6 @@ test.each([
 test("says which setting is missing", async () => {
   vi.stubEnv("NEXT_PUBLIC_API_URL", undefined);
 
-  await expect(findAirports("oslo")).rejects.toThrow("NEXT_PUBLIC_API_URL");
+  await expect(getAirports()).rejects.toThrow("NEXT_PUBLIC_API_URL");
   expect(fetchMock).not.toHaveBeenCalled();
 });
