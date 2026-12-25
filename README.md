@@ -74,3 +74,10 @@ npm run dev
 Then open http://localhost:3000.
 
 To run the tests, use `npm test` in the `web` folder.
+
+There are also tests that use the web app in a real browser. They need the `flights` database with its sample flights. They build the web app and start it themselves, so stop `npm run dev` first. The first command downloads the browser and is needed only once:
+
+```
+npx playwright install chromium
+npm run test:e2e
+```
