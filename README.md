@@ -37,11 +37,12 @@ Remove-Variable plain, secure
 Next, create the `flights` database in the `api` folder:
 
 ```
+dotnet restore
 dotnet tool restore
 dotnet ef database update --project src/Flights.Api
 ```
 
-It has two tables and 15 airports. Run the second command again when there is a new migration.
+It has two tables and 15 airports. Run the last command again when there is a new migration.
 
 Last, add the sample flights. This command also runs in the `api` folder:
 
