@@ -12,6 +12,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
         to: read("to") ?? "",
         date: read("date") ?? tomorrow,
         passengers: Number(read("passengers") ?? 1),
+        sort: read("sort") === "departure" ? ("departure" as const) : undefined,
+        page: read("page") ? Number(read("page")) : undefined,
       }
     : null;
 

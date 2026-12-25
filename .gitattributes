@@ -1,1 +1,3 @@
 * text=auto eol=lf
+api/src/Flights.Api/Data/Migrations/*.Designer.cs linguist-generated
+api/src/Flights.Api/Data/Migrations/*ModelSnapshot.cs linguist-generated

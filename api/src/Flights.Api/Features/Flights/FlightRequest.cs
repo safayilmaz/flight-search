@@ -32,13 +32,13 @@ public record FlightRequest(string? From, string? To, string? Date, string? Pass
         var from = FindAirport(From, airports);
         if (from is null)
         {
-            errors["from"] = ["Use the code of an airport from the airport search, like OSL."];
+            errors["from"] = ["Choose an airport from the list."];
         }
 
         var to = FindAirport(To, airports);
         if (to is null)
         {
-            errors["to"] = ["Use the code of an airport from the airport search, like HEL."];
+            errors["to"] = ["Choose an airport from the list."];
         }
         else if (to == from)
         {
