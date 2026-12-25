@@ -47,6 +47,17 @@ const flight: Flight = {
   currency: "EUR",
   seatsAvailable: 9,
 };
+const flightBack: Flight = {
+  ...flight,
+  id: "ZZ102-2027-07-22",
+  flightNumber: "ZZ102",
+  from: newYork,
+  to: oslo,
+  departsAt: "2027-07-22T18:00:00-04:00",
+  arrivesAt: "2027-07-23T07:30:00+02:00",
+};
+const roundTrip =
+  "/?from=OSL&to=JFK&date=2027-07-15&returnDate=2027-07-22&passengers=1";
 
 const fetchMock = vi.fn<(url: URL) => Promise<Response>>();
 
@@ -68,15 +79,24 @@ afterEach(() => {
   fetchMock.mockReset();
 });
 
-function answerFlights(answer: () => Response | Promise<Response>) {
+function answerFlights(answer: (url: URL) => Response | Promise<Response>) {
   fetchMock.mockImplementation(async (url) =>
-    url.pathname === "/api/airports" ? Response.json(airports) : answer(),
+    url.pathname === "/api/airports" ? Response.json(airports) : answer(url),
   );
 }
 
 function pageOf(...items: Flight[]) {
   return () =>
     Response.json({ items, page: 1, pageSize: 20, totalCount: items.length });
+}
+
+function answerRoundTrip(
+  outbound: () => Response | Promise<Response>,
+  back: () => Response | Promise<Response>,
+) {
+  answerFlights((url) =>
+    url.searchParams.get("from") === "OSL" ? outbound() : back(),
+  );
 }
 
 async function openPage(address = "/") {
@@ -110,6 +130,19 @@ function readOptions(filter = {}) {
   return within(screen.getByRole("listbox"))
     .getAllByRole("option", filter)
     .map((option) => option.textContent);
+}
+
+// Every title together with the text below it.
+function readTitles() {
+  return screen
+    .getAllByRole("heading", { level: 2 })
+    .filter((title) => title.textContent !== "Try one of these searches")
+    .map((title) => title.parentElement?.textContent);
+}
+
+function readError(field: HTMLElement) {
+  const id = field.getAttribute("aria-describedby");
+  return id ? document.getElementById(id)?.textContent : undefined;
 }
 
 function readLinks(area: Pick<Screen, "queryAllByRole">) {
@@ -325,7 +358,10 @@ test("shows the flights with local times and the seats that are left", async () 
   expect(rows[3]).toContain("30 hArrives 00:30JFK +1 day");
   // Only the first flight has enough seats for three passengers.
   expect(readLinks(list)).toEqual([
-    ["Flight ZZ101", "/flights/ZZ101-2027-07-15?passengers=3"],
+    [
+      "Flight ZZ101",
+      "/flights/ZZ101-2027-07-15?from=OSL&to=JFK&date=2027-07-15&passengers=3",
+    ],
   ]);
   await expectNoViolations(container);
 });
@@ -356,12 +392,169 @@ test("sorts the flights and goes through the pages", async () => {
     ["Next", `${search}&sort=departure&page=3`],
   ]);
   expect(readLinks(within(screen.getByRole("list")))).toEqual([
-    ["Flight ZZ101", "/flights/ZZ101-2027-07-15?passengers=1&sort=departure"],
+    [
+      "Flight ZZ101",
+      "/flights/ZZ101-2027-07-15?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure&page=2",
+    ],
   ]);
   // A new search keeps the sort and starts at the first page.
   expect(readForm()).toMatchObject({ sort: "departure" });
   expect(readForm()).not.toHaveProperty("page");
   await expectNoViolations(container);
+});
+
+test("lists both directions of a round trip", async () => {
+  answerRoundTrip(pageOf(flight, { ...flight, id: "A" }), pageOf(flightBack));
+
+  const container = await openPage(roundTrip);
+
+  expect(
+    fetchMock.mock.calls
+      .filter(([url]) => url.pathname === "/api/flights")
+      .map(([url]) => url.search),
+  ).toEqual([
+    "?from=OSL&to=JFK&date=2027-07-15&passengers=1",
+    "?from=JFK&to=OSL&date=2027-07-22&passengers=1",
+  ]);
+  expect(readTitles()).toEqual([
+    "Outbound: Oslo to New York2 flights on Thursday, 15 July 2027. Prices are per passenger.",
+    "Return: New York to Oslo1 flight on Thursday, 22 July 2027.",
+  ]);
+  const lists = screen.getAllByRole("list");
+  expect(readLinks(within(lists[1]))).toEqual([
+    ["Flight ZZ102", roundTrip.replace("/?", "/flights/ZZ102-2027-07-22?")],
+  ]);
+  expect(readLinks(within(screen.getByRole("navigation")))).toEqual([
+    ["Lowest price", roundTrip],
+    ["Earliest departure", `${roundTrip}&sort=departure`],
+  ]);
+  await expectNoViolations(container);
+});
+
+test("waits for both directions with one message", async () => {
+  const back = Promise.withResolvers<Response>();
+  answerRoundTrip(pageOf(flight), () => back.promise);
+
+  await openPage(roundTrip);
+  expect(screen.getAllByText("Searching for flights…")).toHaveLength(1);
+  expect(screen.queryByRole("list")).toBeNull();
+
+  back.resolve(pageOf(flightBack)());
+  await wait(0);
+  expect(screen.getAllByRole("list")).toHaveLength(2);
+});
+
+test.each([
+  [
+    "fails",
+    () => Promise.reject(new TypeError("Failed to fetch")),
+    "Something went wrong. Please try again.Try again",
+  ],
+  [
+    "is empty",
+    pageOf(),
+    "No flights found on Thursday, 22 July 2027. Try another date.",
+  ],
+])("shows the outbound flights when the return %s", async (_, back, text) => {
+  answerRoundTrip(pageOf(flight), back);
+
+  const container = await openPage(roundTrip);
+
+  expect(readTitles()[1]).toBe(`Return: New York to Oslo${text}`);
+  expect(readLinks(within(screen.getByRole("list")))).toHaveLength(1);
+  await expectNoViolations(container);
+});
+
+test.each([
+  [
+    "fail",
+    () => new Response("", { status: 429 }),
+    "The search did not workYou sent many requests in a short time. Wait a minute and try again.Try again",
+  ],
+  ["are empty", pageOf(), "No flights foundTry another date or route."],
+])("shows one message when both directions %s", async (_, answer, text) => {
+  answerFlights(answer);
+
+  await openPage(roundTrip);
+
+  expect(readTitles()).toEqual([text]);
+});
+
+test("does not search when the return is before the departure", async () => {
+  answerFlights(pageOf(flight));
+
+  const container = await openPage(
+    "/?from=OSL&to=JFK&date=2027-07-15&returnDate=2027-07-14",
+  );
+
+  const field = screen.getByLabelText("Return date");
+  expect(document.activeElement).toBe(field);
+  expect(readError(field)).toBe(
+    "The return date can't be before the departure date.",
+  );
+  expect(fetchMock.mock.calls.map(([url]) => url.pathname)).toEqual([
+    "/api/airports",
+  ]);
+  await expectNoViolations(container);
+});
+
+test("finds a return on the day of the departure", async () => {
+  answerRoundTrip(pageOf(flight), pageOf(flightBack));
+
+  await openPage("/?from=OSL&to=JFK&date=2027-07-15&returnDate=2027-07-15");
+
+  expect(screen.getAllByRole("list")).toHaveLength(2);
+});
+
+test("shows the error of the API next to the return date", async () => {
+  answerRoundTrip(pageOf(flight), () =>
+    Response.json(
+      { errors: { date: ["Too late."] } },
+      {
+        status: 400,
+        headers: { "Content-Type": "application/problem+json" },
+      },
+    ),
+  );
+
+  await openPage(roundTrip);
+
+  expect(readError(screen.getByLabelText("Return date"))).toBe("Too late.");
+  expect(readError(screen.getByLabelText("Departure date"))).toBeUndefined();
+  expect(screen.getAllByRole("list")).toHaveLength(1);
+});
+
+test("asks for a return date only for a round trip", async () => {
+  answerFlights(pageOf());
+  const container = await openPage();
+  expect(screen.getByRole("radio", { name: "One-way" })).toHaveProperty(
+    "checked",
+    true,
+  );
+
+  fireEvent.click(screen.getByRole("radio", { name: "Round trip" }));
+  fireEvent.change(screen.getByLabelText("Departure date"), {
+    target: { value: "2027-02-25" },
+  });
+  // A week after the departure, until the visitor chooses a day. The choice itself is not in the address.
+  expect(readForm()).toEqual({
+    from: "",
+    to: "",
+    date: "2027-02-25",
+    returnDate: "2027-03-04",
+    passengers: "1",
+  });
+
+  const field = screen.getByLabelText("Return date");
+  fireEvent.change(field, { target: { value: "2027-03-20" } });
+  fireEvent.change(screen.getByLabelText("Departure date"), {
+    target: { value: "2027-03-01" },
+  });
+  expect(readForm().returnDate).toBe("2027-03-20");
+  await expectNoViolations(container);
+
+  fireEvent.click(screen.getByRole("radio", { name: "One-way" }));
+  expect(readForm()).not.toHaveProperty("returnDate");
 });
 
 test("offers other searches when there is no flight", async () => {
@@ -401,13 +594,10 @@ test("shows the errors of the API next to their fields", async () => {
 
   const to = screen.getByRole("combobox", { name: "To" });
   expect(document.activeElement).toBe(to);
-  expect(
-    [to, screen.getByLabelText("Date")].map(
-      (field) =>
-        document.getElementById(field.getAttribute("aria-describedby") ?? "")
-          ?.textContent,
-    ),
-  ).toEqual(["Use a different airport.", "Too late."]);
+  expect([to, screen.getByLabelText("Date")].map(readError)).toEqual([
+    "Use a different airport.",
+    "Too late.",
+  ]);
   expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   await expectNoViolations(container);
 });
@@ -475,6 +665,18 @@ test("shows one flight with the local time and time zone of both airports", asyn
     ],
   ]);
   await expectNoViolations(container);
+});
+
+test("goes back from a return flight to the round trip", async () => {
+  answerFlights(() => Response.json(flightBack));
+
+  await openPage(
+    `${roundTrip.replace("/?", "/flights/ZZ102-2027-07-22?")}&sort=departure`,
+  );
+
+  expect(readLinks(screen)).toEqual([
+    ["Back to results", `${roundTrip}&sort=departure`],
+  ]);
 });
 
 test("offers a new search when the flight does not exist", async () => {

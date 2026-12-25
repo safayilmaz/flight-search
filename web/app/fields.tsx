@@ -153,7 +153,7 @@ export function AirportFields({
   }
 
   return (
-    <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-2 lg:col-span-1">
+    <div className="grid gap-4 sm:col-span-2 sm:grid-cols-[1fr_auto_1fr] sm:gap-2 lg:col-span-1 lg:group-has-[[name=returnDate]]:col-span-full">
       <AirportField
         name="from"
         label="From"

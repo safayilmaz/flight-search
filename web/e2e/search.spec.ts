@@ -6,6 +6,7 @@ const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
   .toISOString()
   .slice(0, 10);
 const results = `/?from=OSL&to=TOS&date=${date}&passengers=2`;
+const roundTrip = `/?from=OSL&to=TOS&date=${date}&returnDate=${date}&passengers=2`;
 
 test.describe("on a phone", () => {
   test.use({
@@ -109,6 +110,36 @@ test("swaps the airports without a new search", async ({ page }) => {
   await expect(page).toHaveURL(results);
 });
 
+test("finds a round trip and comes back from a return flight", async ({
+  page,
+}) => {
+  await page.goto(results);
+  await page.getByRole("radio", { name: "Round trip" }).check();
+  await page.getByLabel("Return date").fill(date);
+  await page.getByRole("button", { name: "Search flights" }).click();
+  await expect(page).toHaveURL(roundTrip);
+
+  await page.getByRole("link", { name: "Earliest departure" }).click();
+  await expect(page).toHaveURL(`${roundTrip}&sort=departure`);
+  const lists = page.getByRole("list");
+  await expect(lists).toHaveCount(2);
+  // Every row starts with the time of departure.
+  for (const list of await lists.all()) {
+    const rows = await list.getByRole("listitem").allTextContents();
+    expect(rows).toEqual(rows.toSorted());
+  }
+
+  await lists.last().getByRole("link", { name: "Flight" }).first().click();
+  await expect(
+    page.getByRole("heading", { name: "Tromsø to Oslo" }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Back to results" }).click();
+  await expect(page).toHaveURL(`${roundTrip}&sort=departure`);
+  await expect(
+    page.getByRole("heading", { name: "Return: Tromsø to Oslo" }),
+  ).toBeVisible();
+});
+
 test("suggests other searches when there are no flights", async ({ page }) => {
   await page.goto(`/?from=HEL&to=TOS&date=${date}&passengers=1`);
   await expect(
@@ -144,7 +175,7 @@ test("has no accessibility problems", async ({ page }) => {
   await expect(page.getByRole("listbox")).toBeVisible();
   await expectNoViolations(page);
 
-  await page.goto(results);
+  await page.goto(roundTrip);
   const flight = page.getByRole("link", { name: "Flight" }).first();
   await expect(flight).toBeVisible();
   await expectNoViolations(page);
