@@ -6,7 +6,6 @@ public static class AirportSearch
 {
     public const int MinLetters = 2;
     public const int MaxLength = 50;
-    private const int MaxResults = 10;
 
     public static bool IsValid(string query) =>
         query.Length <= MaxLength && Simplify(query).Length >= MinLetters;
@@ -23,8 +22,7 @@ public static class AirportSearch
                 .OrderBy(match => match.Rank)
                 .ThenBy(match => Simplify(match.Airport.City), StringComparer.Ordinal)
                 .ThenBy(match => match.Airport.IataCode, StringComparer.Ordinal)
-                .Select(match => match.Airport)
-                .Take(query == "" ? int.MaxValue : MaxResults),
+                .Select(match => match.Airport),
         ];
     }
 
