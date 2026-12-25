@@ -36,6 +36,8 @@ claude mcp add --transport http flight-search https://uknzjegffiw6ifbikcj3ksprh4
 
 Then ask for example: "Use the flight search demo: what is the cheapest flight from Oslo to Bergen next Friday for two people, and what are the other options that day?"
 
+Or ask about a whole month: "Use the flight search demo: when is the cheapest day to fly from Oslo to Tromsø next month?"
+
 ![Claude names the cheapest flight from Oslo to Bergen and lists the three other flights](web/public/claude.webp)
 
 The website shows the same flights for the search in the picture.

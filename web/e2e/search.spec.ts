@@ -7,6 +7,23 @@ const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
   .slice(0, 10);
 const results = `/?from=OSL&to=TOS&date=${date}&passengers=2`;
 const roundTrip = `/?from=OSL&to=TOS&date=${date}&returnDate=${date}&passengers=2`;
+const daysPath = "**/api/flights/cheapest-days?*";
+
+// All tests share the 60 requests per minute of one IP address
+let airports: unknown;
+test.beforeEach(async ({ context, request }, { tags }) => {
+  airports ??= await (
+    await request.get("http://localhost:5080/api/airports")
+  ).json();
+  await context.route("**/api/airports", (route) =>
+    route.fulfill({ json: airports }),
+  );
+  if (!tags.includes("@days")) {
+    await context.route(daysPath, (route) =>
+      route.fulfill({ json: { days: [] } }),
+    );
+  }
+});
 
 test.describe("on a phone", () => {
   test.use({
@@ -56,6 +73,45 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("listitem")).toHaveText(rows);
     expect(problems).toEqual([]);
   });
+
+  test(
+    "shows that there are more days and moves only the days",
+    { tag: "@days" },
+    async ({ page }) => {
+      await page.goto(results);
+      const strip = getStrip(page);
+      const days = strip.getByRole("link");
+      const chosen = strip.locator("[aria-current]");
+      await expect(days).toHaveCount(7);
+      const expectMiddle = async () => {
+        const box = await chosen.boundingBox();
+        expect(box && box.x + box.width / 2).toBeCloseTo(375 / 2, 0);
+        const visibleParts = await days.evaluateAll((links) =>
+          [links[0], links[6]].map((link) => {
+            const { left, right, width } = link.getBoundingClientRect();
+            return (Math.min(right, innerWidth) - Math.max(left, 0)) / width;
+          }),
+        );
+        for (const part of visibleParts) {
+          expect(part).toBeGreaterThan(0.3);
+          expect(part).toBeLessThan(0.7);
+        }
+      };
+      await expectMiddle();
+
+      // Only this side of the day is on the screen
+      await days.last().tap({ position: { x: 5, y: 40 } });
+      await expect(page).not.toHaveURL(results);
+      await expect(days.nth(3)).toHaveAttribute("aria-current");
+      await expect
+        .poll(() => strip.evaluate((element) => element.getAnimations().length))
+        .toBe(0);
+      await expectMiddle();
+
+      await page.evaluate(() => window.scrollBy(100, 0));
+      expect(await page.evaluate(() => window.scrollX)).toBe(0);
+    },
+  );
 });
 
 test("works with only a keyboard", async ({ page }) => {
@@ -200,6 +256,119 @@ test("sorts without moving the page", async ({ page }) => {
   expect(await readHeight()).toBe(height);
 });
 
+test(
+  "opens another day and keeps the focus and the place",
+  { tag: "@days" },
+  async ({ page }) => {
+    await page.goto(results);
+    const days = getStrip(page).getByRole("link");
+    const day = days.nth(5);
+    const list = page.getByRole("list");
+    await expect(list).toBeVisible();
+    await expect(days).toHaveCount(7);
+    const name = await day.innerText();
+    const address = (await day.getAttribute("href")) ?? "";
+    const pressed = getStrip(page).getByRole("link", {
+      name: name.split("\n")[0],
+    });
+    await day.focus();
+    const readPlace = () =>
+      page.evaluate(() => [
+        document.documentElement.scrollHeight,
+        window.scrollY,
+        document.querySelector("[aria-label^=Lowest]")?.getBoundingClientRect()
+          .y,
+      ]);
+    const place = await readPlace();
+    let sendFlights = () => {};
+    const isReady = new Promise<void>((resolve) => (sendFlights = resolve));
+    await page.route("**/api/flights?*", async (route) => {
+      await isReady;
+      await route.continue();
+    });
+
+    await page.keyboard.press("Enter");
+    await expect(pressed).toHaveAttribute("aria-current", "true");
+    await expect(days.nth(3)).toBeFocused();
+    await expect(page).toHaveURL(address);
+    await expect(page.getByText("…", { exact: false }).last()).toBeVisible();
+    await expect(list).toBeHidden();
+    expect(await readPlace()).toEqual(place);
+
+    sendFlights();
+    await expect(list).toBeVisible();
+    await expect(pressed).toBeFocused();
+    // Same number of flights every day
+    expect(await readPlace()).toEqual(place);
+
+    await page.goBack();
+    await expect(page).toHaveURL(results);
+    await expect(days.nth(3)).toHaveAttribute("aria-current", "true");
+    await expect(list).toBeVisible();
+  },
+);
+
+test(
+  "slides the days only for people who want motion",
+  { tag: "@days" },
+  async ({ page }) => {
+    // A slide can be over before the test looks
+    await page.addInitScript(() => {
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...options) {
+        document.documentElement.dataset.slides = JSON.stringify(options[1]);
+        return animate.apply(this, options);
+      };
+    });
+    const slides = page.locator("[data-slides]");
+    const days = getStrip(page).getByRole("link");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto(results);
+    await days.nth(4).click();
+    await expect(days.nth(3)).toHaveAttribute("aria-current", "true");
+    await expect(slides).toHaveCount(0);
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await days.nth(4).click();
+    await expect(slides).toHaveAttribute("data-slides", /"duration":180/);
+    // No copy left
+    await expect(page.locator("[aria-label^=Lowest]")).toHaveCount(1);
+  },
+);
+
+test(
+  "keeps the place of the days when their prices come late or never",
+  { tag: "@days" },
+  async ({ page }) => {
+    let failDays = () => {};
+    const isReady = new Promise<void>((resolve) => (failDays = resolve));
+    await page.route(daysPath, async (route) => {
+      await isReady;
+      await route.abort();
+    });
+    const list = page.getByRole("list");
+
+    await page.goto(results);
+    await expect(list).toBeVisible();
+    // offsetTop, because the list moves a little when it comes in
+    const readPlace = () =>
+      list.evaluate((element: HTMLElement) => element.offsetTop);
+    const place = await readPlace();
+    const failure = page.waitForEvent("requestfailed");
+    failDays();
+    await failure;
+    await expect(getStrip(page).locator("*")).toHaveCount(0);
+    expect(await readPlace()).toBe(place);
+
+    await page.unroute(daysPath);
+    await page.reload();
+    await expect(getStrip(page).getByRole("link")).toHaveCount(7);
+    await expect(list).toBeVisible();
+    expect(await readPlace()).toBe(place);
+  },
+);
+
 test("opens a flight and comes back without waiting", async ({ page }) => {
   // The window is low, so the list starts below its end.
   await page.setViewportSize({ width: 375, height: 400 });
@@ -333,7 +502,7 @@ test("changes the page below the menu without the web server", async ({
   await expect(menu).toHaveAttribute("data-first");
 });
 
-test("copies the address and the question for AI apps", async ({
+test("copies the address and the questions for AI apps", async ({
   page,
   context,
 }) => {
@@ -348,9 +517,14 @@ test("copies the address and the question for AI apps", async ({
   expect(await readClipboard()).toBe("http://localhost:5080/mcp");
   await expect(copied).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Copy the question" }).click();
+  await page.getByRole("button", { name: "Copy the first question" }).click();
   await expect(copied).toHaveCount(1);
   expect(await readClipboard()).toContain("from Oslo to Bergen next Friday");
+  await expect(copied).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Copy the second question" }).click();
+  await expect(copied).toHaveCount(1);
+  expect(await readClipboard()).toContain("from Oslo to Tromsø next month");
 });
 
 test("leaves every click with a key or the middle button to the browser", async ({
@@ -411,7 +585,7 @@ test("tries again after the API was down", async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test("has no accessibility problems", async ({ page }) => {
+test("has no accessibility problems", { tag: "@days" }, async ({ page }) => {
   await page.goto("/");
   await endIntro(page, () => getSkip(page).click());
   await expectNoViolations(page);
@@ -423,6 +597,7 @@ test("has no accessibility problems", async ({ page }) => {
   await page.goto(roundTrip);
   const flight = page.getByRole("link", { name: "Flight" }).first();
   await expect(flight).toBeVisible();
+  await expect(getStrip(page).getByRole("link")).toHaveCount(14);
   await expectNoViolations(page);
 
   await flight.click();
@@ -553,6 +728,10 @@ function expectOrder(list: Locator) {
     const rows = await list.getByRole("listitem").allTextContents();
     expect(rows).toEqual(rows.toSorted());
   }).toPass({ timeout: 5000 });
+}
+
+function getStrip(page: Page) {
+  return page.getByRole("group", { name: "Lowest price of each day" });
 }
 
 function getSkip(page: Page) {

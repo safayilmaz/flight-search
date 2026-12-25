@@ -26,6 +26,11 @@ export type FlightPage = {
   totalCount: number;
 };
 
+// No price: no flight has enough seats
+export type DayPrice = { date: string } & (
+  { price: number; currency: string } | { price: null; currency: null }
+);
+
 export type FlightSearch = {
   from: string;
   to: string;
@@ -49,6 +54,20 @@ export function getAirports() {
 
 export function searchFlights(search: FlightSearch, signal?: AbortSignal) {
   return get<FlightPage>("/api/flights", search, signal);
+}
+
+export function findCheapestDays(
+  search: Pick<FlightSearch, "from" | "to" | "passengers"> & {
+    startDate: string;
+    endDate: string;
+  },
+  signal?: AbortSignal,
+) {
+  return get<{ days: DayPrice[] }>(
+    "/api/flights/cheapest-days",
+    search,
+    signal,
+  );
 }
 
 export function getFlight(id: string, signal?: AbortSignal) {

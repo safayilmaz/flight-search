@@ -33,7 +33,7 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
     }
 
     [Fact]
-    public async Task Has_a_name_and_two_tools_that_only_read_demo_data()
+    public async Task Has_a_name_and_three_tools_that_only_read_demo_data()
     {
         await using var client = await ConnectAsync();
 
@@ -41,7 +41,7 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
 
         Assert.Equal("flight-search", client.ServerInfo?.Name);
         Assert.Equal("Flight search demo", client.ServerInfo?.Title);
-        Assert.Equal(["search_airports", "search_flights"], tools.Select(tool => tool.Name).Order());
+        Assert.Equal(["find_cheapest_days", "search_airports", "search_flights"], tools.Select(tool => tool.Name).Order());
         Assert.All(tools, tool =>
         {
             Assert.True(tool.ProtocolTool.Annotations?.ReadOnlyHint);
@@ -72,13 +72,22 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
             ["passengers"] = 2,
             ["sort"] = "departure",
         });
+        var days = await CallAsync("find_cheapest_days", new()
+        {
+            ["from"] = "osl",
+            ["to"] = "tos",
+            ["startDate"] = $"{date:yyyy-MM-dd}",
+            ["endDate"] = $"{date.AddDays(30):yyyy-MM-dd}",
+            ["passengers"] = 2,
+        });
 
         AssertSame(await GetAsync("/api/airports?query=tromso"), JsonElement.Parse(airports.Text));
-        var answer = JsonElement.Parse(flights.Text);
-        AssertSame(
-            await GetAsync($"/api/flights?from=OSL&to=TOS&date={date:yyyy-MM-dd}&passengers=2&sort=departure"),
-            answer.GetProperty("result"));
-        Assert.Contains("not real", answer.GetProperty("note").GetString(), StringComparison.Ordinal);
+        AssertDemoAnswer(
+            await GetAsync($"/api/flights?from=OSL&to=TOS&date={date:yyyy-MM-dd}&passengers=2&sort=departure"), flights.Text);
+        AssertDemoAnswer(
+            await GetAsync(
+                $"/api/flights/cheapest-days?from=OSL&to=TOS&startDate={date:yyyy-MM-dd}&endDate={date.AddDays(30):yyyy-MM-dd}&passengers=2"),
+            days.Text);
     }
 
     [Fact]
@@ -153,6 +162,13 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
         using var client = _api.CreateClient();
         using var response = await client.GetAsync(address, TestContext.Current.CancellationToken);
         return JsonElement.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+    }
+
+    private static void AssertDemoAnswer(JsonElement expected, string text)
+    {
+        var answer = JsonElement.Parse(text);
+        AssertSame(expected, answer.GetProperty("result"));
+        Assert.Contains("not real", answer.GetProperty("note").GetString(), StringComparison.Ordinal);
     }
 
     private static void AssertSame(JsonElement expected, JsonElement actual) =>

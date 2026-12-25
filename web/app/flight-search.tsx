@@ -9,18 +9,22 @@ import {
   useState,
 } from "react";
 import {
+  type Airport,
   ApiError,
   type FlightPage,
   type FlightSearch as Search,
   searchFlights,
 } from "../api/client";
-import { AirportFields, Field, controlProps } from "./fields";
+import { CheapestDays, useCheapestDays } from "./cheapest-days";
+import { AirportFields, Field, controlProps, useAirports } from "./fields";
 import {
   Failure,
   FlightRow,
   SortLinks,
   Summary,
   type Trip,
+  addDays,
+  getDirections,
   getSearchAddress,
   pageStyle,
   primaryStyle,
@@ -32,17 +36,22 @@ import { Loading, planeTime } from "./plane";
 
 type Result = { page?: FlightPage; error?: unknown };
 
-// Every answer stays until the visitor closes the site or presses "Search flights" again.
-let savedAnswers: Record<string, Result[] | undefined> = {};
+// Not in state: the list must still be here after a flight page
+// Per direction: a new return day keeps the outbound flights
+let savedAnswers: Record<string, Result | undefined> = {};
 
-function save(search: Trip, results?: Result[]) {
-  savedAnswers = { ...savedAnswers, [getSearchAddress(search)]: results };
+function save(direction: Search, result?: Result) {
+  savedAnswers = { ...savedAnswers, [getSearchAddress(direction)]: result };
   return savedAnswers;
 }
 
 export function findSavedFlight(id: string, query: string) {
-  return savedAnswers[`/?${query}`]
-    ?.flatMap(({ page }) => page?.items ?? [])
+  const search = readSearch(query, "");
+  return (search ? getDirections(search) : [])
+    .flatMap(
+      (direction) =>
+        savedAnswers[getSearchAddress(direction)]?.page?.items ?? [],
+    )
     .find((flight) => flight.id === id);
 }
 
@@ -68,24 +77,40 @@ export function FlightSearch({
   const resultArea = useRef<HTMLDivElement>(null);
   const { query } = useAddress();
   const search = useMemo(() => readSearch(query, tomorrow), [query, tomorrow]);
+  const airports = useAirports();
   const [answers, setAnswers] = useState(savedAnswers);
   const [firstAnswers] = useState(answers);
+  // The old results keep the page height while the new day loads
+  const [openedDay, setOpenedDay] = useState<{
+    address: string;
+    results: (Result | undefined)[];
+  }>();
 
-  const [answer, otherOrder] = search
-    ? getOrders(search).map((order) => answers[getSearchAddress(order)])
-    : [];
   const isTooEarly = search !== null && isReturnTooEarly(search);
-  const isWaiting = search !== null && !isTooEarly && !answer;
+  const { getDays, forgetDays } = useCheapestDays(isTooEarly ? null : search);
+  const directions = search && !isTooEarly ? getDirections(search) : [];
+  const found = directions.map((direction) =>
+    getOrders(direction).map((order) => answers[getSearchAddress(order)]),
+  );
+  const isWaiting = found.some(([answer]) => !answer);
+  const sorted = found.map(([answer, otherOrder]) => answer ?? otherOrder);
   // The old list stays until the new order is here.
   const isSorting =
-    isWaiting &&
-    otherOrder !== undefined &&
-    otherOrder.some(({ page }) => page && page.items.length > 0);
+    isWaiting && sorted.every(Boolean) && sorted.some(hasFlights);
   const isSearching = isWaiting && !isSorting;
-  const results = answer ?? (isSorting ? otherOrder : []);
+  const answered = isSorting ? sorted : found.map(([answer]) => answer);
+  const oldResults =
+    search && openedDay?.address === getSearchAddress(search)
+      ? openedDay.results
+      : [];
+  const results = answered.map((result, index) => result ?? oldResults[index]);
 
   function startSearch(newSearch: Trip) {
-    getOrders(newSearch).forEach((order) => setAnswers(save(order)));
+    for (const direction of getDirections(newSearch)) {
+      getOrders(direction).forEach((order) => setAnswers(save(order)));
+      forgetDays(direction);
+    }
+    setOpenedDay(undefined);
     openAddress(getSearchAddress(newSearch));
     // The link that had the focus disappears with the new search.
     searchButton.current?.focus({ preventScroll: true });
@@ -123,7 +148,10 @@ export function FlightSearch({
 
     const plane = isSorting ? undefined : wait(planeTime);
     const controller = new AbortController();
-    const requests = getDirections(search).map((direction) =>
+    const missing = getDirections(search).filter(
+      (direction) => !savedAnswers[getSearchAddress(direction)],
+    );
+    const requests = missing.map((direction) =>
       searchFlights(direction, controller.signal).then(
         (page): Result => ({ page }),
         (error: unknown): Result => ({ error }),
@@ -132,7 +160,9 @@ export function FlightSearch({
     Promise.all(requests).then(async (newResults) => {
       await plane;
       if (!controller.signal.aborted) {
-        setAnswers(save(search, newResults));
+        newResults.forEach((result, index) =>
+          setAnswers(save(missing[index], result)),
+        );
       }
     });
     return () => controller.abort();
@@ -147,24 +177,23 @@ export function FlightSearch({
     ? ["The return date can't be before the departure date."]
     : getFieldErrors(results[1]).date;
 
-  const isEmpty = ({ page }: Result) => page?.items.length === 0;
+  const isEmpty = (result?: Result) => result?.page?.items.length === 0;
   // Two empty lists or two errors need only one message.
   const isShared =
     results.length > 0 &&
-    (results.every(isEmpty) || results.every(({ page }) => !page));
+    (results.every(isEmpty) ||
+      results.every((result) => result?.error !== undefined));
   const hasSamples =
     !search ||
     (results.length > 0 &&
       results.every(
-        (result) => isEmpty(result) || hasFieldErrors(result.error),
+        (result) => isEmpty(result) || hasFieldErrors(result?.error),
       ));
   const names = isRoundTrip && !isShared ? ["Outbound", "Return"] : [""];
-  const firstWithFlights = results.findIndex(
-    ({ page }) => page && page.items.length > 0,
-  );
+  const firstWithFlights = results.findIndex(hasFlights);
 
   const sortLinks = search &&
-    results.some(({ page }) => page && page.totalCount > 1) && (
+    results.some((result) => result?.page && result.page.totalCount > 1) && (
       <SortLinks search={search} />
     );
 
@@ -177,8 +206,8 @@ export function FlightSearch({
             Flight search
           </h1>
           <p className="mt-3">
-            A demo with a made-up airline. All flights and prices are sample
-            data.
+            A full-stack demo built with .NET, Next.js and AWS, with MCP support
+            for AI assistants. All flights are sample data.
           </p>
         </div>
         <form
@@ -219,7 +248,9 @@ export function FlightSearch({
 
           {names.map((name, index) => {
             const { page, error } = results[index] ?? {};
-            const title = search && getTitle(search, results, name, index);
+            const title =
+              search && getTitle(search, airports, results[index], name, index);
+            const isOld = !answered[index];
 
             return (
               <Fragment key={index}>
@@ -228,44 +259,63 @@ export function FlightSearch({
                     <Summary
                       title={title}
                       date={getDirections(search)[index].date}
-                      count={page.totalCount}
+                      count={isOld ? undefined : page.totalCount}
                       isShared={!name}
+                      isFirst={index === 0}
                       hasPriceNote={index === firstWithFlights}
                     />
                   )}
                 </div>
 
+                {title && page && (
+                  <CheapestDays
+                    title={title}
+                    search={search}
+                    isReturn={index === 1}
+                    days={getDays(directions[index])}
+                    onOpen={(address) => {
+                      setOpenedDay({ address, results });
+                      openAddress(address);
+                    }}
+                  />
+                )}
+
                 {!isRoundTrip && sortLinks}
 
-                <div role="status" className="mt-6">
-                  {isSearching && index === 0 && (
-                    <Loading>Searching for flights…</Loading>
-                  )}
-                  {title && error !== undefined && !hasFieldErrors(error) && (
-                    <Failure
-                      title={name ? title : "The search did not work"}
-                      error={error}
-                      type="submit"
-                      form="search"
-                    />
+                <div className="grid grid-cols-1 items-start *:[grid-area:1/1]">
+                  <div role="status" className="mt-6">
+                    {isSearching &&
+                      index === found.findIndex(([answer]) => !answer) && (
+                        <Loading>Searching for flights…</Loading>
+                      )}
+                    {title && error !== undefined && !hasFieldErrors(error) && (
+                      <Failure
+                        title={name ? title : "The search did not work"}
+                        error={error}
+                        type="submit"
+                        form="search"
+                      />
+                    )}
+                  </div>
+
+                  {search && page && page.items.length > 0 && (
+                    <ul
+                      key={isOld ? "old" : directions[index].date}
+                      aria-busy={isSorting && !found[index][0]}
+                      aria-hidden={isOld || undefined}
+                      // No animation on the way back from a flight
+                      className={`mt-6 grid gap-3 transition-opacity duration-200 aria-hidden:invisible aria-busy:opacity-65 motion-reduce:transition-none ${answers === firstAnswers ? "" : "motion-safe:animate-enter"}`}
+                    >
+                      {page.items.map((flight) => (
+                        <FlightRow
+                          key={flight.id}
+                          flight={flight}
+                          search={search}
+                        />
+                      ))}
+                    </ul>
                   )}
                 </div>
-
-                {search && page && page.items.length > 0 && (
-                  <ul
-                    aria-busy={isSorting}
-                    // On the way back from a flight, the list is there at once and does not come in softly.
-                    className={`mt-6 grid gap-3 transition-opacity duration-200 aria-busy:opacity-65 motion-reduce:transition-none ${answers === firstAnswers ? "" : "motion-safe:animate-enter"}`}
-                  >
-                    {page.items.map((flight) => (
-                      <FlightRow
-                        key={flight.id}
-                        flight={flight}
-                        search={search}
-                      />
-                    ))}
-                  </ul>
-                )}
               </Fragment>
             );
           })}
@@ -374,7 +424,7 @@ function SearchFields({
             {...controlProps("returnDate", errors.returnDate?.[0])}
             type="date"
             name="returnDate"
-            value={returnDate ?? getWeekAfter(date)}
+            value={returnDate ?? addDays(date, 7)}
             onChange={(event) => setReturnDate(event.target.value)}
           />
         </Field>
@@ -408,28 +458,9 @@ function SearchFields({
   );
 }
 
-function getDirections({ returnDate, ...search }: Trip): Search[] {
-  if (returnDate === undefined) {
-    return [search];
-  }
-
-  const { from, to } = search;
-  return [search, { ...search, from: to, to: from, date: returnDate }];
-}
-
 // The API never sees both dates together. It explains a date that it cannot read.
 function isReturnTooEarly({ date, returnDate = "" }: Trip) {
   return Date.parse(returnDate) < Date.parse(date);
-}
-
-function getWeekAfter(date: string) {
-  const day = new Date(date);
-  if (Number.isNaN(day.getTime())) {
-    return "";
-  }
-
-  day.setUTCDate(day.getUTCDate() + 7);
-  return day.toISOString().slice(0, 10);
 }
 
 function getFieldErrors(result?: Result) {
@@ -442,23 +473,28 @@ function hasFieldErrors(error: unknown) {
   );
 }
 
-// An empty list has no city names, but the other direction has them.
+function hasFlights(result?: Result) {
+  return result?.page !== undefined && result.page.items.length > 0;
+}
+
+// An empty list has no city names
 function getTitle(
   search: Trip,
-  results: Result[],
+  airports: Airport[] | undefined,
+  result: Result | undefined,
   name: string,
   index: number,
 ) {
-  const [own, other] = [index, 1 - index].map(
-    (position) => results[position]?.page?.items[0],
-  );
+  const flight = result?.page?.items[0];
   const direction = getDirections(search)[index];
-  const from = own?.from.city ?? other?.to.city ?? direction.from;
-  const to = own?.to.city ?? other?.from.city ?? direction.to;
+  const getCity = (code: string) =>
+    airports?.find(({ iataCode }) => iataCode === code)?.city ?? code;
+  const from = flight?.from.city ?? getCity(direction.from);
+  const to = flight?.to.city ?? getCity(direction.to);
   return `${name && `${name}: `}${from} to ${to}`;
 }
 
 // The search itself, and then the same search in the other order.
-function getOrders(search: Trip): Trip[] {
+function getOrders(search: Search): Search[] {
   return [search, { ...search, sort: search.sort ? undefined : "departure" }];
 }

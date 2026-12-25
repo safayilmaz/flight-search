@@ -11,6 +11,7 @@ public static class FlightEndpoints
     public static void MapFlights(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/flights", SearchAsync);
+        endpoints.MapGet("/api/flights/cheapest-days", FindCheapestDaysAsync);
         // The pattern stops characters that PostgreSQL does not accept, like %00.
         endpoints.MapGet("/api/flights/{id:regex(^[A-Z0-9-]+$):maxlength(20)}", GetAsync);
     }
@@ -37,6 +38,28 @@ public static class FlightEndpoints
 
         return TypedResults.Ok(new FlightPage(
             [.. flights.Select(flight => FlightResponse.Create(flight, airports))], query.Page, PageSize, totalCount));
+    }
+
+    public static async Task<Results<Ok<CheapestDays>, ValidationProblem>> FindCheapestDaysAsync(
+        [AsParameters] CheapestDaysRequest request,
+        FlightsDbContext database,
+        TimeProvider timeProvider,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var airports = await database.Airports.AsNoTracking().ToListAsync(cancellationToken);
+        if (!request.TryParse(airports, now, out var query, out var errors))
+        {
+            return TypedResults.ValidationProblem(errors);
+        }
+
+        var found = await FlightSearch.FindCheapestDays(database.Flights.AsNoTracking(), query, now)
+            .ToListAsync(cancellationToken);
+        var days = Enumerable.Range(0, query.EndDate.DayNumber - query.StartDate.DayNumber + 1)
+            .Select(query.StartDate.AddDays)
+            .Select(date => found.Find(day => day.Date == date) ?? new DayPrice(date, Price: null, Currency: null));
+
+        return TypedResults.Ok(new CheapestDays([.. days]));
     }
 
     private static async Task<Results<Ok<FlightResponse>, NotFound>> GetAsync(

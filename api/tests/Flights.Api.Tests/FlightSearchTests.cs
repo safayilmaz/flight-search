@@ -1,4 +1,5 @@
 using System.Globalization;
+using Flights.Api.Data;
 using Flights.Api.Features.Airports;
 using Flights.Api.Features.Flights;
 using Microsoft.EntityFrameworkCore;
@@ -11,14 +12,19 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
 {
     private static readonly DateTimeOffset LongAgo = Utc("2026-01-01T00:00");
 
+    public static TheoryData<string, string, string, string> LocalDays => new()
+    {
+        // Two hours ahead of UTC
+        { "OSL", "2027-07-15", "2027-07-14T22:00", "2027-07-15T21:59" },
+        // Behind UTC
+        { "JFK", "2027-01-15", "2027-01-15T05:00", "2027-01-16T04:59" },
+        // The clocks change: 23 hours and 25 hours
+        { "OSL", "2027-03-28", "2027-03-27T23:00", "2027-03-28T21:59" },
+        { "OSL", "2027-10-31", "2027-10-30T22:00", "2027-10-31T22:59" },
+    };
+
     [Theory]
-    // In summer Oslo is two hours ahead of UTC, so the day starts at 22:00 UTC on the day before.
-    [InlineData("OSL", "2027-07-15", "2027-07-14T22:00", "2027-07-15T21:59")]
-    // New York is behind UTC, so the day ends on the next UTC day.
-    [InlineData("JFK", "2027-01-15", "2027-01-15T05:00", "2027-01-16T04:59")]
-    // The clocks change on these days: one has 23 hours and one has 25.
-    [InlineData("OSL", "2027-03-28", "2027-03-27T23:00", "2027-03-28T21:59")]
-    [InlineData("OSL", "2027-10-31", "2027-10-30T22:00", "2027-10-31T22:59")]
+    [MemberData(nameof(LocalDays))]
     public async Task Uses_the_local_day_of_the_departure_airport(
         string origin, string date, string firstMinute, string lastMinute)
     {
@@ -125,6 +131,56 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
         Assert.Equal(["c", "d", "b", "a"], await FindAsync(flights, sort: sort));
     }
 
+    [Theory]
+    [MemberData(nameof(LocalDays))]
+    public async Task Finds_the_lowest_price_of_every_local_day(
+        string origin, string date, string firstMinute, string lastMinute)
+    {
+        var first = Utc(firstMinute);
+        var last = Utc(lastMinute);
+        var day = DateOnly.Parse(date, CultureInfo.InvariantCulture);
+        Flight[] flights =
+        [
+            CreateFlight("before", origin: origin, departsAt: first.AddMinutes(-1), price: 10),
+            CreateFlight("first", origin: origin, departsAt: first, price: 30),
+            CreateFlight("last", origin: origin, departsAt: last, price: 20.50m),
+            CreateFlight("after", origin: origin, departsAt: last.AddMinutes(1), price: 15),
+        ];
+
+        var allDays = await FindCheapestDaysAsync(flights, origin, day.AddDays(-1), day.AddDays(1));
+        var oneDay = await FindCheapestDaysAsync(flights, origin, day, day);
+
+        Assert.Equal(
+            [
+                new DayPrice(day.AddDays(-1), 10, "EUR"),
+                new DayPrice(day, 20.50m, "EUR"),
+                new DayPrice(day.AddDays(1), 15, "EUR"),
+            ],
+            allDays);
+        Assert.Equal([new DayPrice(day, 20.50m, "EUR")], oneDay);
+    }
+
+    [Fact]
+    public async Task Counts_only_flights_of_the_route_that_people_can_still_take()
+    {
+        var now = Utc("2027-01-15T12:00");
+        var day = new DateOnly(2027, 1, 15);
+        Flight[] flights =
+        [
+            CreateFlight("left", departsAt: now, price: 10),
+            CreateFlight("sold-out", departsAt: now.AddHours(1), price: 20, seats: 0),
+            CreateFlight("too-few-seats", departsAt: now.AddHours(1), price: 30, seats: 2),
+            CreateFlight("other-origin", origin: "BGO", departsAt: now.AddHours(1), price: 40),
+            CreateFlight("other-destination", destination: "ARN", departsAt: now.AddHours(1), price: 50),
+            CreateFlight("exactly-enough", departsAt: now.AddHours(1), price: 60, seats: 3),
+            CreateFlight("next-day", departsAt: now.AddDays(1), price: 70, seats: 2),
+        ];
+
+        var found = await FindCheapestDaysAsync(flights, "OSL", day, day.AddDays(1), passengers: 3, now: now);
+
+        Assert.Equal([new DayPrice(day, 60, "EUR")], found);
+    }
+
     private async Task<string[]> FindAsync(
         IEnumerable<Flight> flights,
         string origin = "OSL",
@@ -132,6 +188,32 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
         int passengers = 1,
         FlightSort sort = FlightSort.Price,
         DateTimeOffset? now = null)
+    {
+        return await RunAsync(flights, (context, airports) =>
+        {
+            var query = new FlightQuery(
+                airports[origin], airports["HEL"], DateOnly.Parse(date, CultureInfo.InvariantCulture), passengers, sort, Page: 1);
+            return FlightSearch.Find(context.Flights, query, now ?? LongAgo).Select(flight => flight.Id);
+        });
+    }
+
+    private async Task<DayPrice[]> FindCheapestDaysAsync(
+        IEnumerable<Flight> flights,
+        string origin,
+        DateOnly startDate,
+        DateOnly endDate,
+        int passengers = 1,
+        DateTimeOffset? now = null)
+    {
+        var days = await RunAsync(flights, (context, airports) => FlightSearch.FindCheapestDays(
+            context.Flights,
+            new CheapestDaysQuery(airports[origin], airports["HEL"], startDate, endDate, passengers),
+            now ?? LongAgo));
+        return [.. days.OrderBy(day => day.Date)];
+    }
+
+    private async Task<T[]> RunAsync<T>(
+        IEnumerable<Flight> flights, Func<FlightsDbContext, Dictionary<string, Airport>, IQueryable<T>> search)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var context = database.CreateContext();
@@ -141,11 +223,7 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
         await context.SaveChangesAsync(cancellationToken);
 
         var airports = await context.Airports.ToDictionaryAsync(airport => airport.IataCode, cancellationToken);
-        var query = new FlightQuery(
-            airports[origin], airports["HEL"], DateOnly.Parse(date, CultureInfo.InvariantCulture), passengers, sort, Page: 1);
-        return await FlightSearch.Find(context.Flights, query, now ?? LongAgo)
-            .Select(flight => flight.Id)
-            .ToArrayAsync(cancellationToken);
+        return await search(context, airports).ToArrayAsync(cancellationToken);
     }
 
     private static Flight CreateFlight(

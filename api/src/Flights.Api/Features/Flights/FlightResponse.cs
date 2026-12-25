@@ -32,3 +32,7 @@ public record FlightResponse(
 }
 
 public record FlightPage(IReadOnlyList<FlightResponse> Items, int Page, int PageSize, int TotalCount);
+
+public record CheapestDays(IReadOnlyList<DayPrice> Days);
+
+public record DayPrice(DateOnly Date, decimal? Price, string? Currency);
