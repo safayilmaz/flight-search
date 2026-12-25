@@ -164,18 +164,21 @@ export function FlightSearch({
     <>
       {!search && <Intro />}
       <main className="mx-auto w-full max-w-5xl grow px-4 py-10 sm:py-16">
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-          Flight search
-        </h1>
-        <p className="mt-3 text-muted">
-          A demo with a made-up airline. All flights and prices are sample data.
-        </p>
+        <div className="min-h-47 sm:min-h-48">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+            Flight search
+          </h1>
+          <p className="mt-3">
+            A demo with a made-up airline. All flights and prices are sample
+            data.
+          </p>
+        </div>
         <form
           ref={form}
           id="search"
           action="/"
           onSubmit={submit}
-          className="group card mt-8 grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[1fr_10rem_7rem_10rem] lg:has-[[name=returnDate]]:grid-cols-[1fr_1fr_7rem_10rem]"
+          className="group card grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[1fr_10rem_7rem_10rem] lg:has-[[name=returnDate]]:grid-cols-[1fr_1fr_7rem_10rem]"
         >
           <SearchFields
             key={search && getSearchAddress({ ...search, sort: undefined })}

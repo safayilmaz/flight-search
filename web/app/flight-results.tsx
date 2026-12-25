@@ -101,7 +101,7 @@ export function NotFound({
   children: ReactNode;
 }) {
   return (
-    <div className="flex grow flex-col items-center justify-center text-center">
+    <div className="flex grow flex-col items-center justify-center pt-47 text-center sm:pt-48">
       <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">{title}</h1>
       <p className="mt-3 text-muted">{children}</p>
       <PageLink address="/" className="press mt-6 text-accent underline">

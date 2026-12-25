@@ -19,6 +19,13 @@
   --color-gold: #ffc45c;
   --color-shade: #86a8cf;
 
+  /* Only for the winter landscape behind every page. */
+  --color-night: #0b1626;
+  --color-snow: #5a7090;
+  --color-stone: #2c3a50;
+  --color-pine: #071016;
+  --color-aurora: #35c48b;
+
   /* The negative delay skips the part where the plane fades in, so it is there from the first moment. */
   --animate-run: run 2.2s -220ms infinite;
   --animate-climb: climb 2.2s -220ms infinite;
@@ -35,6 +42,18 @@
   --animate-drift: drift 8s linear forwards;
   --animate-fly: fly 4s ease-in infinite;
   --animate-rush: fly 2.8s ease-in infinite;
+
+  --animate-aurora: aurora 26s ease-in-out infinite alternate;
+
+  @keyframes aurora {
+    from {
+      translate: -1.5rem 0;
+      opacity: 0.7;
+    }
+    to {
+      translate: 1.5rem 0;
+    }
+  }
 
   @keyframes limit {
     to {
@@ -174,6 +193,10 @@
 
 @utility sky {
   background: linear-gradient(#0a1f3f, #1f5596 30%, #8fc1e6 60%, #4b86bf);
+}
+
+@utility night {
+  background: linear-gradient(#050a14, #0b1626 30%, #14263c 48%);
 }
 
 /* Everything in the intro grows out of the point where the plane comes from. */
