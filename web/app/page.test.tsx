@@ -298,7 +298,7 @@ test("says that the server is starting when the answer takes long", async () => 
   expect(screen.getByText("Searching for flights…")).toBeDefined();
 
   await wait(500);
-  expect(screen.getByText(/The server is starting/)).toBeDefined();
+  expect(screen.getByText(/Starting the server/)).toBeDefined();
 });
 
 test("shows the errors of the API next to their fields", async () => {

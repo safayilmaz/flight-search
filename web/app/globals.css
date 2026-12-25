@@ -12,6 +12,52 @@
   --color-line: rgba(255, 255, 255, 0.1);
   --color-control: #7e7276;
   --color-error: #f5b942;
+
+  /* Short waits end before the plane shows up. */
+  --animate-appear: appear 0s 300ms backwards;
+  --animate-run: run 2.2s 300ms infinite backwards;
+  --animate-climb: climb 2.2s 300ms infinite backwards;
+
+  @keyframes appear {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  @keyframes run {
+    from {
+      translate: -120px;
+      opacity: 0;
+      animation-timing-function: cubic-bezier(0.45, 0, 0.8, 0.6);
+    }
+    10%,
+    85% {
+      opacity: 1;
+    }
+    to {
+      translate: 190px;
+      opacity: 0;
+    }
+  }
+
+  @keyframes climb {
+    from,
+    45% {
+      rotate: 0deg;
+      animation-timing-function: ease-in-out;
+    }
+    55% {
+      translate: 0 0;
+      animation-timing-function: ease-in;
+    }
+    70% {
+      rotate: -12deg;
+    }
+    to {
+      translate: 0 -44px;
+      rotate: -12deg;
+    }
+  }
 }
 
 @utility card {

@@ -83,8 +83,11 @@ export function FlightSearch({
 
   const page = answer?.page;
   const pageCount = page ? Math.ceil(page.totalCount / page.pageSize) : 0;
-  // The links to sort stay on the page during the next request, so that they keep the focus.
-  const canSort = search && (lastAnswer?.page?.totalCount ?? 0) > 1;
+  // The title and the links to sort stay on the page while the same flights load in another order.
+  const summary =
+    search && lastAnswer && isSameTrip(search, lastAnswer.search)
+      ? lastAnswer.page
+      : undefined;
 
   return (
     <>
@@ -155,19 +158,10 @@ export function FlightSearch({
       </Form>
 
       <div role="status" className="mt-10">
-        {search && !answer && <Loading>Searching for flights…</Loading>}
-        {search && page && <Summary search={search} page={page} />}
-        {answer?.error !== undefined && !hasFieldErrors && (
-          <Failure
-            title="The search did not work"
-            error={answer.error}
-            type="submit"
-            form="search"
-          />
-        )}
+        {search && summary && <Summary search={search} page={summary} />}
       </div>
 
-      {canSort && (
+      {search && summary && summary.totalCount > 1 && (
         <nav aria-label="Sort by" className="mt-6 flex flex-wrap gap-3 text-sm">
           {sorts.map(({ sort, title }) => (
             <Link
@@ -192,6 +186,21 @@ export function FlightSearch({
           ))}
         </nav>
       )}
+
+      <div role="status" className="mt-6">
+        {search && !answer && <Loading>Searching for flights…</Loading>}
+        {answer?.error !== undefined && !hasFieldErrors && (
+          <Failure
+            title="The search did not work"
+            error={answer.error}
+            type="submit"
+            form="search"
+          />
+        )}
+      </div>
+
+      {/* Keeps the scroll position while the list is away. */}
+      {search && !answer && <div className="min-h-dvh" />}
 
       {search && page && page.items.length > 0 && (
         <ul className="mt-6 grid gap-3">
@@ -249,6 +258,13 @@ export function FlightSearch({
   );
 }
 
+function isSameTrip(one: Search, other: Search) {
+  const [first, second] = [one, other].map((search) =>
+    getSearchAddress({ ...search, sort: undefined, page: undefined }),
+  );
+  return first === second;
+}
+
 export function getSearchAddress(search: Search) {
   const { from, to, date, passengers = 1, sort, page } = search;
   const query = new URLSearchParams({
@@ -270,11 +286,63 @@ export function Loading({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <p className="min-h-dvh text-muted">
-      {isSlow
-        ? "The server is starting. This can take a few seconds, please wait."
-        : children}
-    </p>
+    <div className="flex flex-col items-center pt-2 text-center sm:pt-8">
+      <TakeOff />
+      <p className="mt-2 text-muted">
+        {isSlow ? "Starting the server, please wait…" : children}
+      </p>
+    </div>
+  );
+}
+
+function TakeOff() {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 320 80"
+      className="w-80 max-w-full animate-appear"
+    >
+      <path d="M0 75.5h320" className="stroke-control" />
+      {/* The plane turns around the point where its main wheel touches the runway. */}
+      <g transform="translate(160 75)">
+        <g className="motion-safe:animate-run">
+          <g className="motion-safe:animate-climb">
+            <path
+              d="M0-8v6M34-8v6"
+              className="stroke-muted"
+              strokeWidth="1.5"
+            />
+            <circle cy="-2" r="2" className="fill-muted" />
+            <circle cx="34" cy="-2" r="2" className="fill-muted" />
+            <path d="m-37-18-6-16h9l13 16z" className="fill-muted" />
+            <path
+              d="M-40-19h72c10 0 17 4 17 6.5S42-7 34-7h-50c-10 0-19-5-24-12z"
+              className="fill-foreground"
+            />
+            <path d="m-27-14-17-1-4-2.5h9z" className="fill-control" />
+            <path
+              d="M-24-14.5h52"
+              className="stroke-background"
+              strokeWidth="1.8"
+              strokeDasharray="1.8 2.7"
+            />
+            <path
+              d="M38-16.5c3 .5 5 1.5 6.5 3H38z"
+              className="fill-background"
+            />
+            <rect
+              x="4"
+              y="-7"
+              width="13"
+              height="4.5"
+              rx="2"
+              className="fill-red"
+            />
+            <path d="M16-9.5-2-9.5-19-4h5z" className="fill-control" />
+          </g>
+        </g>
+      </g>
+    </svg>
   );
 }
 

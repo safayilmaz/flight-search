@@ -37,11 +37,12 @@ Remove-Variable plain, secure
 Next, create the `flights` database in the `api` folder:
 
 ```
+dotnet restore
 dotnet tool restore
 dotnet ef database update --project src/Flights.Api
 ```
 
-It has two tables and 15 airports. Run the second command again when there is a new migration.
+It has two tables and 15 airports. Run the last command again when there is a new migration.
 
 Last, add the sample flights. This command also runs in the `api` folder:
 
@@ -74,3 +75,10 @@ npm run dev
 Then open http://localhost:3000.
 
 To run the tests, use `npm test` in the `web` folder.
+
+There are also tests that use the web app in a real browser. They need the `flights` database with its sample flights. They build the web app and start it themselves, so stop `npm run dev` first. The first command downloads the browser and is needed only once:
+
+```
+npx playwright install chromium
+npm run test:e2e
+```
