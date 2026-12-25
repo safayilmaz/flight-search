@@ -24,7 +24,7 @@ export function Menu() {
           key={address}
           address={address}
           aria-current={isCurrent ? "page" : undefined}
-          // The first link is as wide as its bold text, so the second one does not move.
+          // As wide as its bold text, so the second link does not move
           className="press my-1.5 flex h-11 min-w-12 items-center decoration-red decoration-2 underline-offset-8 hover:underline aria-[current]:font-bold aria-[current]:underline"
         >
           {title}

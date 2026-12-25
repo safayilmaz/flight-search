@@ -4,7 +4,7 @@ using Flights.Api.Features.Airports;
 
 namespace Flights.Api.Features.Flights;
 
-// All values are text, so that one answer can list every wrong field.
+// All text, so one answer can list every wrong field
 public record FlightRequest(string? From, string? To, string? Date, string? Passengers, string? Sort, string? Page)
 {
     private const int MaxPage = 100;
@@ -113,7 +113,7 @@ public record CheapestDaysRequest(string? From, string? To, string? StartDate, s
 
 file static class Input
 {
-    // The flight generator fills two days more than this.
+    // The flight generator fills two days more
     private const int MaxDaysAhead = 330;
     private const int MaxPassengers = 9;
 

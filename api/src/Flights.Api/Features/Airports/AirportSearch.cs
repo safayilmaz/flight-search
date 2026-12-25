@@ -10,7 +10,6 @@ public static class AirportSearch
     public static bool IsValid(string query) =>
         query.Length <= MaxLength && Simplify(query).Length >= MinLetters;
 
-    // An empty query gives all airports. The web app loads them once and filters them itself.
     public static IReadOnlyList<Airport> Find(IEnumerable<Airport> airports, string query)
     {
         var searchText = Simplify(query);
@@ -26,7 +25,6 @@ public static class AirportSearch
         ];
     }
 
-    // The lowest rank comes first.
     private static int? GetRank(Airport airport, string searchText)
     {
         if (airport.IataCode == searchText)
@@ -45,7 +43,7 @@ public static class AirportSearch
     private static bool HasWord(string text, string start) =>
         $" {Simplify(text)}".Contains($" {start}", StringComparison.Ordinal);
 
-    // "Tromsø" becomes "TROMSO". Unicode splits "í" into a letter and an accent, but not "ø" and the Turkish "ı".
+    // Unicode splits "í" into a letter and an accent, but not "ø" and the Turkish "ı"
     private static string Simplify(string text) =>
         KeepLetters(KeepLetters(text).Normalize(NormalizationForm.FormD))
             .ToUpperInvariant()
@@ -53,7 +51,7 @@ public static class AirportSearch
             .Replace('ı', 'I')
             .Trim();
 
-    // Accents are not letters, so they go too. Normalize throws an error for some symbols, so this also runs before it.
+    // Runs twice: Normalize throws for some symbols, and its accents are not letters
     private static string KeepLetters(string text) =>
         string.Concat(text.Where(character => char.IsLetterOrDigit(character) || character == ' '));
 }

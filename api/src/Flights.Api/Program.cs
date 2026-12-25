@@ -9,7 +9,7 @@ using ModelContextProtocol.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Only infra/api.yaml sets this name, so the API needs an AWS account only on Lambda.
+// Only set on Lambda, so the API runs without an AWS account everywhere else
 if (builder.Configuration["ConnectionStringParameter"] is { } parameterName)
 {
     using var parameterStore = new AmazonSimpleSystemsManagementClient();
@@ -27,7 +27,7 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithOrigins(builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? [])
     .WithMethods(HttpMethods.Get)));
 
-// Lambda can send every request to another instance, so the server must not remember its clients.
+// Lambda can send every request to another instance
 builder.Services.AddMcpServer(options => options.ServerInfo = new()
 {
     Name = "flight-search",
@@ -37,24 +37,22 @@ builder.Services.AddMcpServer(options => options.ServerInfo = new()
     .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<McpTools>();
 
-// Without a connection string the API still starts. Only a request that needs the database fails.
 builder.Services.AddDbContext<FlightsDbContext>(options =>
 {
     FlightsDbContext.Configure(options, builder.Configuration.GetConnectionString("Flights"));
-    // The database can close an open connection while Lambda waits for the next request.
+    // The database can close idle connections while Lambda waits
     options.UseNpgsql(npgsql => npgsql.EnableRetryOnFailure(maxRetryCount: 2));
 });
 
-// Lambda function URLs send the same events as an API Gateway HTTP API. Outside Lambda this does nothing.
+// Function URLs send the same events as an HTTP API. Does nothing outside Lambda
 builder.Services.AddAWSLambdaHosting(LambdaEventSource.HttpApi);
 
 var app = builder.Build();
 
-// Errors and unknown addresses also answer with Problem Details.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-// CORS comes before the limit, so that the web app can also read a 429 answer.
+// Before the limit, so the web app can read a 429
 app.UseCors();
 app.UseRateLimiter();
 

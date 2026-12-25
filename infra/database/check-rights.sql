@@ -1,4 +1,3 @@
--- Shows what each user can do in our schema. Fails when a right is missing or not planned.
 \set ON_ERROR_STOP on
 
 create temporary view rights as
@@ -20,7 +19,7 @@ select
 from pg_roles as users
 cross join objects
 cross join unnest(privileges) with ordinality as list (privilege, position)
--- anon, authenticated and service_role are the users of the Supabase Data API.
+-- The users of the Supabase Data API
 where users.rolname in ('flights_api', 'flights_generator', 'anon', 'authenticated', 'service_role')
 group by users.rolname, objects.name;
 

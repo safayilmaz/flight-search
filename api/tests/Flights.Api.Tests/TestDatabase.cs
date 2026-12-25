@@ -26,7 +26,7 @@ public sealed class TestDatabase : IAsyncLifetime
         }
         catch
         {
-            // xUnit does not dispose a fixture that failed to start.
+            // xUnit does not dispose a fixture that failed to start
             await DisposeAsync();
             throw;
         }
@@ -39,11 +39,11 @@ public sealed class TestDatabase : IAsyncLifetime
             try
             {
                 await using var context = CreateContext();
-                // No cancellation token, so a cancelled test run still deletes its database.
+                // No cancellation token, so a cancelled run still deletes its database
                 await context.Database.EnsureDeletedAsync(CancellationToken.None);
                 return;
             }
-            // Autovacuum can be busy in the database, and only a superuser may stop it. It leaves after a moment.
+            // Autovacuum can be busy here for a moment, and only a superuser may stop it
             catch (PostgresException exception)
                 when (exception.SqlState == PostgresErrorCodes.InsufficientPrivilege && attempt < 10)
             {
@@ -56,13 +56,13 @@ public sealed class TestDatabase : IAsyncLifetime
     {
         var configuration = new ConfigurationBuilder()
             .AddUserSecrets<FlightsDbContext>()
-            // The API does not read variables with this prefix, so CI can also test it without a connection string.
+            // The API ignores this prefix, so CI can also test it without a connection string
             .AddEnvironmentVariables("TEST_")
             .Build();
         var connectionString = configuration.GetConnectionString("Flights")
             ?? throw new InvalidOperationException("The connection string 'Flights' is missing. The README explains how to set it.");
 
-        // The tests delete their database, so they must never use the name from the configuration.
+        // The tests delete their database, so never the name from the configuration
         return new NpgsqlConnectionStringBuilder(connectionString)
         {
             Database = $"flights_test_{Guid.NewGuid():N}",

@@ -24,7 +24,7 @@ public class ErrorResponseTests(WebApplicationFactory<Program> factory) : IClass
     [Fact]
     public async Task Hides_the_reason_when_the_database_is_down()
     {
-        // Nothing listens on port 1.
+        // Nothing listens on port 1
         using var api = factory.WithWebHostBuilder(builder => builder
             .UseEnvironment("Production")
             .UseSetting("ConnectionStrings:Flights", "Host=127.0.0.1;Port=1;Database=secret_name;Username=secret_name"));
@@ -36,7 +36,7 @@ public class ErrorResponseTests(WebApplicationFactory<Program> factory) : IClass
         var problem = await AssertProblemAsync(HttpStatusCode.InternalServerError, response);
         Assert.Equal(["status", "title", "traceId", "type"], problem.EnumerateObject().Select(field => field.Name).Order());
         Assert.Equal("An error occurred while processing your request.", problem.GetProperty("title").GetString());
-        // Without this header the web app cannot see that the API answered.
+        // Without this header, the web app cannot read the answer
         Assert.True(response.Headers.Contains("Access-Control-Allow-Origin"));
     }
 

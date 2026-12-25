@@ -1,5 +1,5 @@
-// The Link of Next.js asks the web server for the next page, although the browser already has everything to show it.
-// Prefetching does not solve this: it sends a request for every flight in the list, and a click before the answer still waits.
+// Not the Link of Next.js: it asks the web server for every page, so a click has to wait
+// Prefetching does not help, because a click before its answer still waits
 import { usePathname, useSearchParams } from "next/navigation";
 import { type ComponentProps, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
@@ -19,12 +19,12 @@ export function openAddress(address: string, state?: { isFromList: boolean }) {
     return;
   }
 
-  // The new page has to be there before it can start at the top.
+  // The new page has to be there before it can start at the top
   flushSync(showAddress);
   window.scrollTo(0, 0);
 }
 
-// Next.js knows the address too. But when someone goes back after a reload, it waits for the web server first.
+// Not only from Next.js: after a reload, going back would wait for the web server
 export function useAddress() {
   const firstAddress = `${usePathname()}?${useSearchParams()}`;
   const [pathname, query] = useSyncExternalStore(
@@ -47,7 +47,7 @@ function readAddress() {
   return `${pathname}?${new URLSearchParams(search)}`;
 }
 
-// A real link, so everything except a plain click is left to the browser, like opening a new tab.
+// A real link, so the browser handles everything except a plain click
 export function PageLink({
   address,
   onOpen = openAddress,

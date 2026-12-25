@@ -9,7 +9,7 @@ public sealed class FlightUpdateTests : IAsyncLifetime
 {
     private static readonly DateOnly Today = new(2027, 1, 15);
 
-    // Every test needs an empty table, so each one has its own database.
+    // Own database, because every test needs an empty table
     private readonly TestDatabase _database = new();
 
     public ValueTask InitializeAsync() => _database.InitializeAsync();
@@ -38,7 +38,7 @@ public sealed class FlightUpdateTests : IAsyncLifetime
 
         var nextDay = await RunAsync(Today.AddDays(1));
 
-        // Each of the 96 daily flights reaches a new booking stage on 5 dates.
+        // Each of the 96 daily flights reaches a new booking stage on 5 dates
         Assert.Equal(new FlightUpdateResult(Added: 96, Updated: 96 * 5, Deleted: 0), nextDay);
     }
 

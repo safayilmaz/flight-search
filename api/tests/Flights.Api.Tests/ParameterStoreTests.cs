@@ -22,7 +22,7 @@ public sealed class ParameterStoreTests(WebApplicationFactory<Program> factory)
     {
         await _parameterStore.StartAsync(TestContext.Current.CancellationToken);
 
-        // The AWS SDK reads these variables. No other test calls AWS.
+        // The AWS SDK reads these variables. No other test calls AWS
         Environment.SetEnvironmentVariable("AWS_ENDPOINT_URL_SSM", _parameterStore.Urls.Single());
         Environment.SetEnvironmentVariable("AWS_REGION", "eu-north-1");
         Environment.SetEnvironmentVariable("AWS_ACCESS_KEY_ID", "test");
@@ -52,7 +52,7 @@ public sealed class ParameterStoreTests(WebApplicationFactory<Program> factory)
             .UseEnvironment("Production")
             .UseSetting("ConnectionStringParameter", parameterName));
 
-    // Answers like the real Parameter Store: only a request with decryption gets the readable value.
+    // Like the real one: readable only with decryption
     private static WebApplication CreateParameterStore()
     {
         var builder = WebApplication.CreateSlimBuilder();

@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Flights.Api.Tests;
 
-// The tests share one API, so each test uses its own addresses.
+// Shared API, so each test uses its own addresses
 public class RequestLimitTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     [Fact]

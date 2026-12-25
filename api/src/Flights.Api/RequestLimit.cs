@@ -14,7 +14,7 @@ public static class RequestLimit
         {
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, IPAddress>(context =>
                 RateLimitPartition.GetFixedWindowLimiter(
-                    // On Lambda this is the source address from AWS. X-Forwarded-For is not used, because a client can write anything in it.
+                    // Not X-Forwarded-For, because a client can write anything in it
                     context.Connection.RemoteIpAddress ?? IPAddress.None,
                     _ => new FixedWindowRateLimiterOptions
                     {

@@ -1,4 +1,4 @@
-// Written by hand. Change them together with the API.
+// By hand, change together with the API
 export type Airport = {
   iataCode: string;
   name: string;
@@ -100,7 +100,7 @@ async function get<Answer>(
 }
 
 async function readFieldErrors(response: Response) {
-  // Lambda can answer with its own error, which has another format or no JSON at all.
+  // Lambda errors have another format or no JSON at all
   const contentType = response.headers.get("Content-Type") ?? "";
   if (!contentType.startsWith("application/problem+json")) {
     return {};

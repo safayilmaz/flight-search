@@ -64,11 +64,10 @@ export function ErrorText({
   );
 }
 
-// Both stay until the visitor closes the site, so that the airports come only once.
+// Outside the components, so the airports come only once
 let airportRequest: Promise<Airport[]> | undefined;
 let loadedAirports: Airport[] | undefined;
 
-// The list is empty when the request failed. The next search tries again.
 export function loadAirports() {
   airportRequest ??= getAirports().then(
     (airports) => (loadedAirports = airports),
@@ -88,7 +87,7 @@ export function useAirports() {
   return airports;
 }
 
-// The same rules as AirportSearch in the API, but one letter is enough. The API already sorts by city.
+// Same rules as AirportSearch in the API, but one letter is enough
 export function filterAirports(airports: Airport[], text: string) {
   const start = simplify(text);
   if (text && !start) {
@@ -114,7 +113,7 @@ export function filterAirports(airports: Airport[], text: string) {
     .map(({ airport }) => airport);
 }
 
-// "Tromsø" becomes "TROMSO". Unicode splits "í" into a letter and an accent, but not "ø".
+// Unicode splits "í" into a letter and an accent, but not "ø"
 function simplify(text: string) {
   return text
     .normalize("NFD")
@@ -124,7 +123,6 @@ function simplify(text: string) {
     .trim();
 }
 
-// The value of a field is a code, or the text of the visitor when no airport matches it.
 function getAirportTitle(airports: Airport[] | undefined, value: string) {
   const airport = findAirport(airports, value);
   return airport ? `${airport.city} (${airport.iataCode})` : value;
@@ -213,7 +211,6 @@ function AirportField({
   const listId = useId();
   const list = useRef<HTMLUListElement>(null);
   const [isOpen, setIsOpen] = useState(false);
-  // Undefined until the visitor types or uses the arrow keys.
   const [text, setText] = useState<string>();
   const [moved, setMoved] = useState<number>();
 
@@ -231,7 +228,7 @@ function AirportField({
   useEffect(() => {
     const option = list.current?.children[active];
     if (list.current && option instanceof HTMLElement) {
-      // Not scrollIntoView, because it can also scroll the page.
+      // Not scrollIntoView, it can also scroll the page
       list.current.scrollTop =
         option.offsetTop -
         (list.current.clientHeight - option.offsetHeight) / 2;
@@ -311,7 +308,7 @@ function AirportField({
           }
         }}
         onFocus={(event) => event.target.select()}
-        // Someone who types and leaves gets the marked airport. Someone who only looks at the list changes nothing.
+        // Someone who only looks at the list changes nothing
         onBlur={() => isOpen && close(text === undefined ? value : activeValue)}
         onKeyDown={handleKey}
       />
@@ -332,7 +329,7 @@ function AirportField({
             role="listbox"
             aria-label={label}
             className="card relative max-h-66 overflow-y-auto overscroll-contain"
-            // The field keeps the focus, so that a click counts before the list closes.
+            // Keeps the focus in the field, so a click counts before the list closes
             onMouseDown={(event) => event.preventDefault()}
           >
             {options.map((airport, index) => (

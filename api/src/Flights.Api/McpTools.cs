@@ -9,7 +9,6 @@ using ModelContextProtocol.Server;
 
 namespace Flights.Api;
 
-// The tools call the same methods as the API endpoints, so the rules exist only once.
 public sealed class McpTools
 {
     private const string Note =
@@ -62,7 +61,7 @@ public sealed class McpTools
         return new(Note, GetValue<CheapestDays>(answer.Result));
     }
 
-    // The model sees the text of an McpException, so it can correct its input and try again.
+    // The model sees the text of an McpException, so it can correct its input
     private static T GetValue<T>(IResult answer) => answer switch
     {
         Ok<T> { Value: { } value } => value,

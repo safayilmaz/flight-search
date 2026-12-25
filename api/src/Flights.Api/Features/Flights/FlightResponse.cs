@@ -2,7 +2,6 @@ using Flights.Api.Features.Airports;
 
 namespace Flights.Api.Features.Flights;
 
-// The times are local to their airport and carry its offset, so they are still exact.
 public record FlightResponse(
     string Id,
     string FlightNumber,

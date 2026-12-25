@@ -85,7 +85,7 @@ export function HowItWorks() {
           supports it, so AI apps find the same flights as the website.
         </p>
         <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
-          {/* The image component of Next.js writes inline styles, and our Content Security Policy blocks them. */}
+          {/* next/image writes inline styles, and our Content Security Policy blocks them */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/cheapest-day.webp"
@@ -201,7 +201,7 @@ function CopyBox({
       .writeText(text)
       .then(
         () => setMessage("Copied"),
-        // The browser can refuse it. One click on the text selects all of it.
+        // The browser can refuse it, but one click still selects the text
         () => setMessage("Not copied"),
       )
       .then(() => setTimeout(() => setMessage(""), 2000));
@@ -236,10 +236,9 @@ function CopyBox({
   );
 }
 
-// From behind "Website", through the API, to behind "Database". The plane follows the same way in globals.css.
+// Same path as in globals.css
 const route = "M83 54v60a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v222";
 
-// The trail is a row of short dashes. The first one is the oldest, so it is the widest and the palest.
 const dashes = Array.from({ length: 15 }, (_, index) => index);
 
 function Diagram() {
@@ -351,7 +350,7 @@ function Flight({ delay = "" }: { delay?: string }) {
   );
 }
 
-// Its nose points to the right. The route goes through its tail, so the trail always starts there.
+// The route goes through the tail, so the trail starts there
 function PlaneFromAbove() {
   return (
     <g transform="translate(11) scale(0.9)">

@@ -4,7 +4,7 @@ export const config = { matcher: "/((?!_next/static).*)" };
 
 export function proxy(request: NextRequest) {
   const nonce = crypto.randomUUID();
-  // Next.js needs both of these to show errors and changes during development.
+  // Next.js needs both for errors and changes during development
   const isDevelopment = process.env.NODE_ENV === "development";
   const policy = [
     "default-src 'self'",
@@ -17,7 +17,7 @@ export function proxy(request: NextRequest) {
     "frame-ancestors 'none'",
   ].join("; ");
 
-  // Next.js reads the nonce from the request and puts it on its own scripts.
+  // Next.js reads the nonce from the request for its own scripts
   const headers = new Headers(request.headers);
   headers.set("Content-Security-Policy", policy);
 

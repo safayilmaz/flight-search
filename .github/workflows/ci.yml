@@ -8,7 +8,7 @@ on:
 permissions:
   contents: read
 
-# A run on main gets its own group, so only older runs of the same pull request are cancelled.
+# Own group for main, so only older runs of a pull request are cancelled
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -24,7 +24,7 @@ jobs:
       postgres:
         image: postgres:17.12@sha256:00bac32e99d4924150fa2a55aa5ae7ef0cea493b04f9484af55219ca20152a57
         env:
-          # This database lives only during the job and holds no real data, so it has no password.
+          # No password: this database lives only during the job
           POSTGRES_HOST_AUTH_METHOD: trust
         options: >-
           --health-cmd pg_isready
@@ -43,7 +43,6 @@ jobs:
       - run: dotnet format --verify-no-changes
       - run: dotnet build
       - run: dotnet tool restore
-      # Sets up the temporary database like the live one, then checks what each user can do.
       - name: Check the rights of the database users
         run: |
           psql --file ../infra/database/roles.sql
@@ -92,7 +91,6 @@ jobs:
           dotnet ef database update --project src/Flights.Api
           dotnet run --project src/Flights.Generator
       - run: npx playwright install --with-deps --only-shell chromium
-      # Also builds the web app and starts it together with the API.
       - run: npm run test:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -127,7 +125,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    # A newer deployment waits. It never cancels the one that is running.
+    # Never stop a deployment halfway
     concurrency:
       group: deploy-api
       cancel-in-progress: false
@@ -138,12 +136,12 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: api/global.json
-      # ReadyToRun compiles the code before it goes to Lambda. Without it, the first request takes seconds longer.
+      # Without ReadyToRun, the first request on Lambda takes seconds longer
       - run: dotnet publish src/Flights.Api --configuration Release --runtime linux-x64 --no-self-contained -p:PublishReadyToRun=true
         working-directory: api
       - run: dotnet tool restore
         working-directory: api
-      # Only this step can read the password of the migration user.
+      # Only this step can read the password of the migration user
       - name: Update the live database
         run: dotnet ef database update --project src/Flights.Api --configuration Release --runtime linux-x64 --no-build
         working-directory: api
@@ -161,7 +159,7 @@ jobs:
         run: |
           aws cloudformation package --template-file infra/api.yaml --s3-bucket "$PACKAGES_BUCKET" --output-template-file "$RUNNER_TEMP/api.yaml"
           aws cloudformation deploy --template-file "$RUNNER_TEMP/api.yaml" --stack-name flight-search-api
-      # The first request after a deployment has to start the API, so one failed request is not an error.
+      # The first request has to start the API, so one failure is not an error
       - name: Wait until the API is healthy
         run: |
           url="$(aws cloudformation describe-stacks --stack-name flight-search-api --query "Stacks[0].Outputs[?OutputKey=='ApiUrl'].OutputValue" --output text)health"

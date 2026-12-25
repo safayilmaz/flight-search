@@ -8,7 +8,7 @@ public record FlightUpdateResult(int Added, int Updated, int Deleted);
 
 public static class FlightUpdate
 {
-    // The search allows 330 days. Two more days keep the last ones filled when a daily run is late.
+    // Two days more than the search allows, for a daily run that is late
     private const int DaysAhead = 332;
     private const int DaysKept = 30;
 
@@ -38,7 +38,7 @@ public static class FlightUpdate
 
         var changes = context.ChangeTracker.Entries<Flight>().CountBy(entry => entry.State).ToDictionary();
 
-        // SaveChanges uses one transaction, so a run that fails saves nothing.
+        // One transaction, so a run that fails saves nothing
         await context.SaveChangesAsync(cancellationToken);
 
         return new FlightUpdateResult(
@@ -57,8 +57,7 @@ public static class FlightUpdate
         var startOfToday = new DateTimeOffset(today.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
         var isOld = flight.DepartsAt < startOfToday.AddDays(-DaysKept);
 
-        // From tomorrow on, a flight that is not planned was removed from the timetable. Today is left alone,
-        // because yesterday's late flights from New York can leave today in UTC.
+        // Not today: late flights of yesterday from New York can leave today in UTC
         var isRemovedFromTimetable = flight.DepartsAt >= startOfToday.AddDays(1);
 
         return isOld || isRemovedFromTimetable;

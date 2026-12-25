@@ -15,7 +15,7 @@ public class FlightsDbContext(DbContextOptions<FlightsDbContext> options) : DbCo
 
     public DbSet<Flight> Flights => Set<Flight>();
 
-    // The API and the tests share these options, so both keep the migrations history in our schema.
+    // Shared with the tests, so both keep the migrations history in our schema
     public static void Configure(DbContextOptionsBuilder options, string? connectionString)
     {
         CheckFormat(connectionString);
@@ -25,7 +25,7 @@ public class FlightsDbContext(DbContextOptions<FlightsDbContext> options) : DbCo
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // Airports are never deleted, so an extra index for every foreign key only costs space.
+        // Airports are never deleted, so these indexes would only cost space
         configurationBuilder.Conventions.Remove(typeof(ForeignKeyIndexConvention));
     }
 
@@ -43,7 +43,7 @@ public class FlightsDbContext(DbContextOptions<FlightsDbContext> options) : DbCo
         }
         catch (ArgumentException)
         {
-            // The original error can repeat a part of the connection string, even the password, so it is left out.
+            // The original error can contain the password
             throw new InvalidOperationException(
                 "The connection string 'Flights' has a wrong format. It should look like 'Host=...;Database=...'.");
         }

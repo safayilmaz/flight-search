@@ -72,9 +72,9 @@ const roundTrip =
 const fetchMock = vi.fn<(url: URL) => Promise<Response>>();
 
 beforeEach(() => {
-  // The page keeps the airports until the visitor closes the site, so every test loads it again.
+  // The page keeps the airports, so every test loads it again
   vi.resetModules();
-  // The server runs in UTC. In Oslo it is already 26 December.
+  // Already 26 December in Oslo
   vi.stubEnv("TZ", "UTC");
   vi.useFakeTimers({ now: new Date("2026-12-25T23:30:00Z") });
   vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.com");
@@ -139,7 +139,6 @@ async function openPage(address = "/") {
   window.history.replaceState(null, "", address);
   const { default: Page } = await import("./page");
   const { container } = render(await Page());
-  // The plane stays for 600 ms.
   await wait(600);
   return container;
 }
@@ -152,14 +151,13 @@ function readForm() {
   return Object.fromEntries(new FormData(form));
 }
 
-// The number of passengers also has options, so this looks only in the list of airports.
+// The number of passengers also has options
 function readOptions(filter = {}) {
   return within(screen.getByRole("listbox"))
     .getAllByRole("option", filter)
     .map((option) => option.textContent);
 }
 
-// Every title together with the text below it.
 function readTitles() {
   return screen
     .getAllByRole("heading", { level: 2 })
@@ -180,7 +178,7 @@ function readLinks(area: Pick<Screen, "queryAllByRole">) {
 
 async function expectNoViolations(container: HTMLElement) {
   vi.useRealTimers();
-  // jsdom does not draw the page, so axe cannot measure the contrast here.
+  // jsdom does not draw the page, so axe cannot measure the contrast
   const { violations } = await axe.run(container, {
     rules: { "color-contrast": { enabled: false } },
   });
@@ -383,7 +381,6 @@ test("shows the flights with local times and the seats that are left", async () 
   expect(rows[2]).toContain("Only 1 seat left");
   expect(rows[3]).toContain("Sold out");
   expect(rows[3]).toContain("30 hArrives 00:30JFK +1 day");
-  // Only the first flight has enough seats for three passengers.
   expect(readLinks(list)).toEqual([
     [
       "Flight ZZ101",
@@ -410,7 +407,6 @@ test("answers a click at once and shows the plane for 600 ms", async () => {
   await wait(10);
   expect(screen.getAllByRole("listitem")).toHaveLength(1);
 
-  // The form has not changed, but the button still starts a new search.
   fireEvent.click(screen.getByRole("button", { name: "Search flights" }));
   expect(screen.getByRole("button", { name: "Searching…" })).toBeDefined();
   expect(screen.queryByRole("listitem")).toBeNull();
@@ -445,7 +441,6 @@ test("keeps the old order until the new one is here", async () => {
   await wait(10);
   expect(readFlights()).toEqual(["Flight ZZ105", "Flight ZZ101"]);
 
-  // Both orders are here now, so nobody waits again.
   fetchMock.mockClear();
   fireEvent.click(screen.getByRole("link", { name: "Lowest price" }));
   expect(readFlights()).toEqual(["Flight ZZ101", "Flight ZZ105"]);
@@ -475,7 +470,6 @@ test("sorts the flights", async () => {
       "/flights/ZZ101-2027-07-15?from=OSL&to=JFK&date=2027-07-15&passengers=1&sort=departure",
     ],
   ]);
-  // A new search keeps the sort.
   expect(readForm()).toMatchObject({ sort: "departure" });
   await expectNoViolations(container);
 });
@@ -783,7 +777,6 @@ test("asks for a return date only for a round trip", async () => {
   fireEvent.change(screen.getByLabelText("Departure date"), {
     target: { value: "2027-02-25" },
   });
-  // A week after the departure, until the visitor chooses a day. The choice itself is not in the address.
   expect(readForm()).toEqual({
     from: "",
     to: "",

@@ -19,7 +19,6 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
 
     public void Dispose() => _api.Dispose();
 
-    // The first request of a client without a session. It lists the tools.
     public static async Task<HttpResponseMessage> PostAsync(
         HttpClient client, string method = "tools/list", string parameters = "{}")
     {
@@ -55,7 +54,7 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
         var date = DateTime.UtcNow.Date.AddDays(10);
         await using (var context = database.CreateContext())
         {
-            // With the right order, the flight with only one seat comes last and the cheapest one is not the first.
+            // In the right order, the last flight has one seat and the first is not the cheapest
             context.AddRange(
                 CreateFlight("ZZ101", date.AddHours(8), price: 300, seats: 1),
                 CreateFlight("ZZ103", date.AddHours(10), price: 200, seats: 9),

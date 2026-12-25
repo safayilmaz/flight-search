@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 
-// Once the plane is visible, it stays for at least this long.
+// Long enough to see the plane
 export const planeTime = 600;
 
 export function Loading({
@@ -32,7 +32,6 @@ function TakeOff({ className }: { className: string }) {
   return (
     <svg aria-hidden viewBox="0 0 320 80" className={`${className} max-w-full`}>
       <path d="M0 75.5h320" className="stroke-control" />
-      {/* The plane turns around the point where its main wheel touches the runway. */}
       <g transform="translate(160 75)">
         <g className="motion-safe:animate-run">
           <g className="motion-safe:animate-climb">

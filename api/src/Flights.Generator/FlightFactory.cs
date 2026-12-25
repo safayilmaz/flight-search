@@ -14,7 +14,7 @@ public static class FlightFactory
         var departsAt = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(date.ToDateTime(entry.Departure), originTimeZone));
         var stage = BookingStage.For(date.DayNumber - today.DayNumber);
 
-        // string.GetHashCode changes with every start of the program. SHA-256 always gives the same bytes for an ID.
+        // string.GetHashCode changes with every start
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(id));
 
         return new Flight
@@ -31,7 +31,7 @@ public static class FlightFactory
         };
     }
 
-    // 35 minutes for taxi, climb and landing, then 800 km an hour, rounded to 5 minutes.
+    // 35 minutes for taxi, climb and landing, then 800 km an hour
     private static TimeSpan Duration(int distanceKm) =>
         TimeSpan.FromMinutes((int)Math.Round((35 + (distanceKm * 60 / 800m)) / 5) * 5);
 
@@ -55,7 +55,7 @@ public static class FlightFactory
     private static int SeatsAvailable(int distanceKm, BookingStage stage, decimal fraction)
     {
         var capacity = distanceKm > 4000 ? 300 : 180;
-        // Between 78% and 102% of the seats find a buyer in the end, so some flights sell out.
+        // Up to 102%, so some flights sell out
         var demand = Math.Min(1, 0.78m + (0.24m * fraction));
         return capacity - (int)Math.Round(capacity * demand * stage.SoldShare);
     }

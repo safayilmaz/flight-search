@@ -7,7 +7,7 @@ using Xunit;
 
 namespace Flights.Api.Tests;
 
-// These tests use PostgreSQL, because the search runs there and not in C#.
+// With PostgreSQL, because the search runs there and not in C#
 public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDatabase>
 {
     private static readonly DateTimeOffset LongAgo = Utc("2026-01-01T00:00");
@@ -74,7 +74,7 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
     [Fact]
     public async Task Shows_flights_with_enough_seats_first_and_sold_out_flights_last()
     {
-        // The cheapest flights have too few seats, so the price alone would give another order.
+        // The cheapest flights have too few seats, so the price alone gives another order
         Flight[] flights =
         [
             CreateFlight("sold-out", price: 10, seats: 0),
@@ -217,7 +217,7 @@ public class FlightSearchTests(TestDatabase database) : IClassFixture<TestDataba
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var context = database.CreateContext();
-        // The transaction is never committed, so every test starts with an empty table.
+        // Never committed, so every test starts with an empty table
         await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
         context.AddRange(flights);
         await context.SaveChangesAsync(cancellationToken);

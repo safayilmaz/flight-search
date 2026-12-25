@@ -66,7 +66,7 @@ public class FlightTableTests(TestDatabase database) : IClassFixture<TestDatabas
         int seatsAvailable = 10) =>
         new()
         {
-            // Tests share a database, and a repeated ID would hide the rule that a test checks.
+            // Shared database: a repeated ID would hide the rule that a test checks
             Id = Guid.NewGuid().ToString("N")[..20],
             FlightNumber = flightNumber,
             Origin = origin,

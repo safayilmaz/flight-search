@@ -13,7 +13,7 @@ public class HealthEndpointTests(WebApplicationFactory<Program> factory) : IClas
     public async Task Works_without_a_connection_string()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        // User secrets are only loaded in Development, so here the API has no connection string.
+        // No user secrets outside Development, so no connection string
         using var production = factory.WithWebHostBuilder(builder => builder.UseEnvironment("Production"));
         using var client = production.CreateClient();
         Assert.Null(production.Services.GetRequiredService<IConfiguration>().GetConnectionString("Flights"));

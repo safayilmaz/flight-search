@@ -7,7 +7,7 @@ namespace Flights.Api.Tests;
 
 public class FlightRequestTests
 {
-    // In Oslo it is already 11 January, in New York it is still 10 January.
+    // Already 11 January in Oslo, still 10 January in New York
     private static readonly DateTimeOffset Now = new(2027, 1, 10, 23, 30, 0, TimeSpan.Zero);
 
     private static readonly Airport[] Airports =

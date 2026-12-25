@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Flights.Api.Tests;
 
-// The tests share a database, so each test uses its own route.
+// Shared database, so each test uses its own route
 public sealed class FlightEndpointTests(WebApplicationFactory<Program> factory, TestDatabase database)
     : IClassFixture<WebApplicationFactory<Program>>, IClassFixture<TestDatabase>, IDisposable
 {
@@ -41,7 +41,7 @@ public sealed class FlightEndpointTests(WebApplicationFactory<Program> factory, 
         }
         """;
 
-    // In Oslo it is already 11 January, in New York it is still 10 January.
+    // Already 11 January in Oslo, still 10 January in New York
     private static readonly DateTimeOffset Now = new(2027, 1, 10, 23, 30, 0, TimeSpan.Zero);
 
     private readonly WebApplicationFactory<Program> _api = factory.WithWebHostBuilder(builder => builder
@@ -160,7 +160,7 @@ public sealed class FlightEndpointTests(WebApplicationFactory<Program> factory, 
     [Fact]
     public async Task Answers_404_for_a_character_that_PostgreSQL_does_not_accept()
     {
-        // HttpClient cannot send this path, but Lambda passes it on.
+        // HttpClient cannot send this path, but Lambda passes it on
         var context = await _api.Server.SendAsync(
             context => context.Request.Path = "/api/flights/\0", TestContext.Current.CancellationToken);
 

@@ -55,14 +55,13 @@ export function findSavedFlight(id: string, query: string) {
     .find((flight) => flight.id === id);
 }
 
-// These routes have flights every day. A week ahead, they still have free seats.
+// Flights every day, and a week ahead still with free seats
 const sampleSearches = [
   { from: "OSL", to: "HEL", title: "Oslo to Helsinki" },
   { from: "OSL", to: "TOS", title: "Oslo to Tromsø" },
   { from: "CPH", to: "LHR", title: "Copenhagen to London" },
 ];
 
-// The space that the plane and its text need below the form.
 const planeHeight = 220;
 
 export function FlightSearch({
@@ -94,7 +93,6 @@ export function FlightSearch({
   );
   const isWaiting = found.some(([answer]) => !answer);
   const sorted = found.map(([answer, otherOrder]) => answer ?? otherOrder);
-  // The old list stays until the new order is here.
   const isSorting =
     isWaiting && sorted.every(Boolean) && sorted.some(hasFlights);
   const isSearching = isWaiting && !isSorting;
@@ -112,12 +110,12 @@ export function FlightSearch({
     }
     setOpenedDay(undefined);
     openAddress(getSearchAddress(newSearch));
-    // The link that had the focus disappears with the new search.
+    // The link that had the focus disappears with the new search
     searchButton.current?.focus({ preventScroll: true });
     requestAnimationFrame(showResultArea);
   }
 
-  // On a phone the form fills the screen, and nobody would see the plane below it.
+  // On a phone, nobody would see the plane below the form
   function showResultArea() {
     const hasError = form.current?.querySelector("[aria-invalid=true]");
     const formEnd = form.current?.getBoundingClientRect().bottom ?? 0;
@@ -178,7 +176,7 @@ export function FlightSearch({
     : getFieldErrors(results[1]).date;
 
   const isEmpty = (result?: Result) => result?.page?.items.length === 0;
-  // Two empty lists or two errors need only one message.
+  // One message is enough for two empty lists or two errors
   const isShared =
     results.length > 0 &&
     (results.every(isEmpty) ||
@@ -239,7 +237,7 @@ export function FlightSearch({
           </button>
         </form>
 
-        {/* On a phone the area stays as high as the screen, so that the page does not jump when the flights come. */}
+        {/* As high as the screen on a phone, so the page does not jump when the flights come */}
         <div
           ref={resultArea}
           className={`flow-root ${search ? "max-sm:min-h-dvh" : ""}`}
@@ -344,7 +342,6 @@ export function FlightSearch({
   );
 }
 
-// Without a "from" and a "to", this is the start page.
 function readSearch(query: string, tomorrow: string): Trip | null {
   const params = new URLSearchParams(query);
   if (!params.has("from") && !params.has("to")) {
@@ -374,7 +371,6 @@ function SearchFields({
     search?.returnDate !== undefined,
   );
   const [date, setDate] = useState(search?.date ?? tomorrow);
-  // Follows the departure date until the visitor chooses a day.
   const [returnDate, setReturnDate] = useState(search?.returnDate);
 
   return (
@@ -386,7 +382,7 @@ function SearchFields({
             <input
               type="radio"
               name="trip"
-              // No form has this ID. The choice stays out of the address, because the return date already shows it.
+              // No form has this ID: in the address, the return date already says it
               form="none"
               checked={isRoundTrip === (index === 1)}
               onChange={() => setIsRoundTrip(index === 1)}
@@ -458,7 +454,7 @@ function SearchFields({
   );
 }
 
-// The API never sees both dates together. It explains a date that it cannot read.
+// The API never sees both dates together
 function isReturnTooEarly({ date, returnDate = "" }: Trip) {
   return Date.parse(returnDate) < Date.parse(date);
 }
@@ -494,7 +490,6 @@ function getTitle(
   return `${name && `${name}: `}${from} to ${to}`;
 }
 
-// The search itself, and then the same search in the other order.
 function getOrders(search: Search): Search[] {
   return [search, { ...search, sort: search.sort ? undefined : "departure" }];
 }

@@ -21,7 +21,7 @@ public static class AirportEndpoints
             });
         }
 
-        // The table is small, and in C# the search does not depend on the language settings of the database.
+        // In C#, so the search does not depend on the language settings of the database
         var airports = await database.Airports.AsNoTracking().ToListAsync(cancellationToken);
         return TypedResults.Ok(AirportSearch.Find(airports, query));
     }

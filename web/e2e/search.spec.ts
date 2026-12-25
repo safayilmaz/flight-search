@@ -1,7 +1,7 @@
 import { type Locator, type Page, expect, test } from "@playwright/test";
 import axe, { type AxeResults } from "axe-core";
 
-// A month ahead, all flights from Oslo to Tromsø still have many free seats.
+// A month ahead, all flights from Oslo to Tromsø still have many free seats
 const date = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
   .toISOString()
   .slice(0, 10);
@@ -53,7 +53,6 @@ test.describe("on a phone", () => {
     await page.getByLabel("Passengers").selectOption("2");
     await search.tap();
     await expect(page).toHaveURL(results);
-    // The form fills the screen, so the page moves to the results.
     await expect(
       page.getByRole("link", { name: "Flight" }).first(),
     ).toBeInViewport();
@@ -168,7 +167,7 @@ test("swaps the airports without a new search", async ({ page }) => {
 
   await expect(from).toHaveValue("Tromsø (TOS)");
   await expect(to).toHaveValue("Oslo (OSL)");
-  // A search moves the focus at once, but the address changes a moment later.
+  // The focus moves at once, the address a moment later
   await expect(swap).toBeFocused();
   await expect(page).toHaveURL(results);
 });
@@ -370,7 +369,7 @@ test(
 );
 
 test("opens a flight and comes back without waiting", async ({ page }) => {
-  // The window is low, so the list starts below its end.
+  // A low window, so the list starts below its end
   await page.setViewportSize({ width: 375, height: 400 });
   await page.goto(results);
   const flight = page.getByRole("link", { name: "Flight" }).last();
@@ -384,7 +383,7 @@ test("opens a flight and comes back without waiting", async ({ page }) => {
 
   const requests: string[] = [];
   page.on("request", (request) => requests.push(request.url()));
-  // Every text below the plane ends with these dots.
+  // Every text below the plane ends with these dots
   await page.evaluate(() =>
     new MutationObserver(() => {
       if (document.body.innerText.includes("…")) {
@@ -396,7 +395,7 @@ test("opens a flight and comes back without waiting", async ({ page }) => {
   await flight.click();
   await expect(back).toBeVisible();
   await expect(page).toHaveTitle("Flight details");
-  // Next.js reads the new title to screen readers, also when we change the address ourselves.
+  // Next.js reads the new title to screen readers
   await expect(page.getByRole("alert")).toHaveText("Flight details");
   await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
   expect(await readPlace()).toBe(0);
@@ -571,7 +570,7 @@ test("leaves every click with a key or the middle button to the browser", async 
 
   await checkNewTab({ modifiers: ["ControlOrMeta"] });
   await checkNewTab({ button: "middle" });
-  // In Chrome, this saves the page behind the link.
+  // In Chrome, this saves the page behind the link
   await flight.click({ modifiers: ["Alt"] });
   await expect(page).toHaveURL(results);
   await expect(flight).toBeVisible();
@@ -644,7 +643,7 @@ test("has no accessibility problems", { tag: "@days" }, async ({ page }) => {
 });
 
 test.describe("the intro", () => {
-  // These tests wait for seconds and send no requests to the API, so they can run at the same time.
+  // They wait for seconds and send no requests to the API
   test.describe.configure({ mode: "parallel" });
   const airports = "**/api/airports*";
 
@@ -662,7 +661,7 @@ test.describe("the intro", () => {
     await from.focus();
     await expect(from).not.toBeFocused();
     await expectNoViolations(page);
-    // Without the wait for the airports, the plane starts to pass after less than a second.
+    // Without the wait for the airports, the plane passes after less than a second
     await page.waitForTimeout(1500);
     await expect(getSkip(page)).toBeVisible();
     expect(await page.locator("[data-passing]").count()).toBe(0);
@@ -726,7 +725,6 @@ test.describe("the intro", () => {
     await page.goBack();
     await expect(startPage).toBeVisible();
     await expect(getSkip(page)).toBeHidden();
-    // The northern lights behind the page.
     expect(await countMotions()).toBeGreaterThan(0);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -746,7 +744,7 @@ test.describe("the intro", () => {
   });
 });
 
-// Every row starts with the time of departure. The old order stays until the new one is here.
+// The old order stays until the new one is here
 function expectOrder(list: Locator) {
   return expect(async () => {
     const rows = await list.getByRole("listitem").allTextContents();
@@ -763,7 +761,7 @@ function getSkip(page: Page) {
 }
 
 async function endIntro(page: Page, end: () => Promise<void>) {
-  // The page behind the intro cannot take the focus as soon as the scripts run.
+  // An inert page means that the scripts run
   await expect(page.locator("main[inert]")).toBeAttached();
   await end();
   await expect(getSkip(page)).toBeHidden({ timeout: 1000 });
@@ -771,7 +769,7 @@ async function endIntro(page: Page, end: () => Promise<void>) {
 
 async function expectNoViolations(page: Page) {
   await page.evaluate(axe.source);
-  // This rule belongs to WCAG 2.2 and is off by default.
+  // Belongs to WCAG 2.2 and is off by default
   const { violations } = await page.evaluate<AxeResults>(
     `axe.run({ rules: { "target-size": { enabled: true } } })`,
   );
