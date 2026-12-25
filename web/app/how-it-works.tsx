@@ -146,7 +146,7 @@ export function HowItWorks() {
             About 20 tests use the website in a real browser, also on a phone
             screen and with only a keyboard.
           </li>
-          <li>axe scans the pages for accessibility problems.</li>
+          <li>An accessibility scan with axe checks the pages.</li>
           <li>
             The code is checked for style and type errors, and for passwords
             left in it by mistake. The packages are checked for serious known

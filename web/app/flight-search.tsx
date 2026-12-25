@@ -204,7 +204,7 @@ export function FlightSearch({
             ref={searchButton}
             type="submit"
             data-pressed={isSearching || undefined}
-            className={`${primaryStyle} mt-2 border border-transparent group-invalid:pointer-events-none group-invalid:border-control group-invalid:bg-transparent group-invalid:text-muted data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7`}
+            className={`${primaryStyle} mt-2 border border-transparent group-invalid:pointer-events-none group-invalid:border-control group-invalid:bg-transparent group-invalid:text-passive data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7`}
           >
             {isSearching ? "Searching…" : "Search flights"}
           </button>
