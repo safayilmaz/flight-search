@@ -27,7 +27,7 @@ const cloud = [
   [6, 30, 70],
 ];
 
-const wait = (milliseconds: number) =>
+export const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function Intro() {

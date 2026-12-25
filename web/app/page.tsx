@@ -4,20 +4,7 @@ import { Intro } from "./intro";
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
-  const read = (name: string) => [params[name]].flat()[0];
-  const tomorrow = getDateInDays(1);
-
   const hasSearch = "from" in params || "to" in params;
-  const search = hasSearch
-    ? {
-        from: read("from") ?? "",
-        to: read("to") ?? "",
-        date: read("date") ?? tomorrow,
-        returnDate: read("returnDate"),
-        passengers: Number(read("passengers") ?? 1),
-        sort: read("sort") === "departure" ? ("departure" as const) : undefined,
-      }
-    : null;
 
   // The link on the "not found" page loads the whole site again, so the intro itself cannot see this.
   const request = await headers();
@@ -35,8 +22,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           A demo with a made-up airline. All flights and prices are sample data.
         </p>
         <FlightSearch
-          search={search}
-          tomorrow={tomorrow}
+          tomorrow={getDateInDays(1)}
           sampleDate={getDateInDays(7)}
         />
       </main>

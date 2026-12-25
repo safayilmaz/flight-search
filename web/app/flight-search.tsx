@@ -1,8 +1,17 @@
 "use client";
 
-import Form from "next/form";
-import Link from "next/link";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import {
+  type FormEvent,
+  Fragment,
+  startTransition,
+  useEffect,
+  useEffectEvent,
+  useMemo,
+  useOptimistic,
+  useRef,
+  useState,
+} from "react";
 import {
   ApiError,
   type FlightPage,
@@ -13,16 +22,21 @@ import { AirportFields, Field, controlProps } from "./fields";
 import {
   Failure,
   FlightRow,
+  SearchLink,
   SortLinks,
   Summary,
   type Trip,
   getSearchAddress,
   secondaryStyle,
 } from "./flight-results";
+import { wait } from "./intro";
 import { Loading } from "./plane";
 
 type Result = { page?: FlightPage; error?: unknown };
 type Answer = { search: Trip; results: Result[] };
+
+// Stays until the visitor closes the site, so that the list is there at once on the way back from a flight.
+let savedAnswer: Answer | undefined;
 
 // These routes have flights every day. A week ahead, they still have free seats.
 const sampleSearches = [
@@ -31,26 +45,97 @@ const sampleSearches = [
   { from: "CPH", to: "LHR", title: "Copenhagen to London" },
 ];
 
+// The space that the plane and its text need below the form.
+const planeHeight = 220;
+
 export function FlightSearch({
-  search,
   tomorrow,
   sampleDate,
 }: {
-  search: Trip | null;
   tomorrow: string;
   sampleDate: string;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
-  const [lastAnswer, setLastAnswer] = useState<Answer>();
-  const answer = lastAnswer?.search === search ? lastAnswer : undefined;
+  const resultArea = useRef<HTMLDivElement>(null);
+  // The new search shows at once. The router follows a moment later.
+  const [query, setQuery] = useOptimistic(useSearchParams().toString());
+  const search = useMemo(() => readSearch(query, tomorrow), [query, tomorrow]);
+  const [answer, setAnswer] = useState(savedAnswer);
+  // Someone can press the button again without a change in the form.
+  const [attempt, setAttempt] = useState(0);
+  const waitingSince = useRef<number>(undefined);
+
   const isTooEarly = search !== null && isReturnTooEarly(search);
+  const isWaiting = search !== null && !isTooEarly && answer?.search !== search;
+  const lastResults =
+    search && answer && isSameTrip(search, answer.search) ? answer.results : [];
+  // The same flights in another order. The old list stays until the new one is here.
+  const isSorting =
+    isWaiting && lastResults.some(({ page }) => page && page.items.length > 0);
+  const isSearching = isWaiting && !isSorting;
+  const results = isSearching ? [] : lastResults;
+
+  // The page changes the address itself, so nothing waits for the web server.
+  function open(address: string) {
+    const newQuery = address.slice("/?".length);
+    startTransition(() => {
+      setQuery(newQuery);
+      window.history[newQuery === query ? "replaceState" : "pushState"](
+        null,
+        "",
+        address,
+      );
+    });
+  }
+
+  function startSearch(address: string) {
+    waitingSince.current = undefined;
+    setAnswer(undefined);
+    setAttempt(attempt + 1);
+    open(address);
+    // The link that had the focus disappears with the new search.
+    searchButton.current?.focus({ preventScroll: true });
+    requestAnimationFrame(showResultArea);
+  }
+
+  // On a phone the form fills the screen, and nobody would see the plane below it.
+  function showResultArea() {
+    const hasError = form.current?.querySelector("[aria-invalid=true]");
+    const formEnd = form.current?.getBoundingClientRect().bottom ?? 0;
+    if (!hasError && formEnd + planeHeight > window.innerHeight) {
+      const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      resultArea.current?.scrollIntoView({
+        behavior: isCalm ? "instant" : "smooth",
+      });
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const values = new URLSearchParams();
+    new FormData(event.currentTarget).forEach((value, name) =>
+      values.append(name, String(value)),
+    );
+    startSearch(`/?${values}`);
+  }
+
+  // The plane comes at once for a search and after 300 ms for a new order. Then it stays for at least 600 ms.
+  const waitForPlane = useEffectEvent(async () => {
+    const elapsed = performance.now() - (waitingSince.current ?? 0);
+    const start = isSorting ? 300 : 0;
+    if (elapsed >= start) {
+      await wait(start + 600 - elapsed);
+    }
+  });
 
   useEffect(() => {
     if (!search || isTooEarly) {
+      waitingSince.current = undefined;
       return;
     }
 
+    waitingSince.current ??= performance.now();
     const controller = new AbortController();
     const requests = getDirections(search).map((direction) =>
       searchFlights(direction, controller.signal).then(
@@ -58,59 +143,52 @@ export function FlightSearch({
         (error: unknown): Result => ({ error }),
       ),
     );
-    Promise.all(requests).then((results) => {
+    Promise.all(requests).then(async (newResults) => {
+      await waitForPlane();
       if (!controller.signal.aborted) {
-        setLastAnswer({ search, results });
+        waitingSince.current = undefined;
+        savedAnswer = { search, results: newResults };
+        setAnswer(savedAnswer);
       }
     });
     return () => controller.abort();
-  }, [search, isTooEarly]);
+  }, [search, isTooEarly, attempt]);
 
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-  }, [search, lastAnswer]);
+  }, [search, answer, attempt]);
 
-  // The fields and links that had the focus can disappear with the next search.
-  const keepFocus = () => searchButton.current?.focus();
-
-  const isWaiting = search !== null && !isTooEarly && !answer;
   const isRoundTrip = search?.returnDate !== undefined;
-  const results = answer?.results ?? [];
   const returnErrors = isTooEarly
     ? ["The return date can't be before the departure date."]
     : getFieldErrors(results[1]).date;
 
-  // The title and the links to sort stay on the page while the same flights load in another order.
-  const lastResults =
-    search && lastAnswer && isSameTrip(search, lastAnswer.search)
-      ? lastAnswer.results
-      : [];
   const isEmpty = ({ page }: Result) => page?.items.length === 0;
   // Two empty lists or two errors need only one message.
   const isShared =
-    lastResults.length > 0 &&
-    (lastResults.every(isEmpty) || lastResults.every(({ page }) => !page));
+    results.length > 0 &&
+    (results.every(isEmpty) || results.every(({ page }) => !page));
   const names = isRoundTrip && !isShared ? ["Outbound", "Return"] : [""];
-  const firstWithFlights = lastResults.findIndex(
+  const firstWithFlights = results.findIndex(
     ({ page }) => page && page.items.length > 0,
   );
 
   const sortLinks = search &&
-    lastResults.some(({ page }) => page && page.totalCount > 1) && (
-      <SortLinks search={search} />
+    results.some(({ page }) => page && page.totalCount > 1) && (
+      <SortLinks search={search} onSort={open} />
     );
 
   return (
     <>
-      <Form
+      <form
         ref={form}
         id="search"
         action="/"
-        onSubmit={keepFocus}
-        className="group card mt-8 grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[1fr_10rem_7rem_auto] lg:has-[[name=returnDate]]:grid-cols-[1fr_1fr_7rem_auto]"
+        onSubmit={submit}
+        className="group card mt-8 grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[1fr_10rem_7rem_10rem] lg:has-[[name=returnDate]]:grid-cols-[1fr_1fr_7rem_10rem]"
       >
         <SearchFields
-          key={JSON.stringify(search)}
+          key={search && getSearchAddress({ ...search, sort: undefined })}
           search={search}
           tomorrow={tomorrow}
           errors={{
@@ -124,84 +202,119 @@ export function FlightSearch({
         <button
           ref={searchButton}
           type="submit"
-          className="mt-2 h-12 rounded-lg bg-red px-6 font-bold text-on-red transition-colors duration-150 hover:bg-red-hover motion-reduce:transition-none sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
+          data-pressed={isSearching || undefined}
+          className="press mt-2 h-12 rounded-lg bg-red px-6 font-bold text-on-red hover:bg-red-hover active:bg-red-pressed data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
         >
-          Search flights
+          {isSearching ? "Searching…" : "Search flights"}
         </button>
-      </Form>
+      </form>
 
-      {isRoundTrip && sortLinks}
+      {/* On a phone the area stays as high as the screen, so that the page does not jump when the flights come. */}
+      <div
+        ref={resultArea}
+        className={`flow-root ${search ? "max-sm:min-h-dvh" : ""}`}
+      >
+        {isRoundTrip && sortLinks}
 
-      {names.map((name, index) => {
-        const lastPage = lastResults[index]?.page;
-        const { page, error } = results[index] ?? {};
-        const title = search && getTitle(search, lastResults, name, index);
+        {names.map((name, index) => {
+          const { page, error } = results[index] ?? {};
+          const title = search && getTitle(search, results, name, index);
 
-        return (
-          <Fragment key={index}>
-            <div role="status" className="mt-10">
-              {/* While the lists load again, the second title would move up. */}
-              {title && lastPage && (index === 0 || !isWaiting) && (
-                <Summary
-                  title={title}
-                  date={getDirections(search)[index].date}
-                  count={lastPage.totalCount}
-                  isShared={!name}
-                  hasPriceNote={index === firstWithFlights}
-                />
-              )}
-            </div>
+          return (
+            <Fragment key={index}>
+              <div role="status" className="mt-10">
+                {title && page && (
+                  <Summary
+                    title={title}
+                    date={getDirections(search)[index].date}
+                    count={page.totalCount}
+                    isShared={!name}
+                    hasPriceNote={index === firstWithFlights}
+                  />
+                )}
+              </div>
 
-            {!isRoundTrip && sortLinks}
+              {!isRoundTrip && sortLinks}
 
-            <div role="status" className="mt-6">
-              {isWaiting && index === 0 && (
-                <Loading>Searching for flights…</Loading>
-              )}
-              {title && error !== undefined && !hasFieldErrors(error) && (
-                <Failure
-                  title={name ? title : "The search did not work"}
-                  error={error}
-                  type="submit"
-                  form="search"
-                />
-              )}
-            </div>
+              <div role="status" className="relative mt-6">
+                {isWaiting && index === 0 && (
+                  // Above the old list, so that nothing on the page moves.
+                  <div
+                    className={
+                      isSorting
+                        ? "card absolute inset-x-0 top-12 z-1 mx-auto w-fit max-w-full animate-appear px-6 pb-6"
+                        : ""
+                    }
+                  >
+                    <Loading isInstant>Searching for flights…</Loading>
+                  </div>
+                )}
+                {title && error !== undefined && !hasFieldErrors(error) && (
+                  <Failure
+                    title={name ? title : "The search did not work"}
+                    error={error}
+                    type="submit"
+                    form="search"
+                  />
+                )}
+              </div>
 
-            {/* Keeps the scroll position while the list is away. */}
-            {isWaiting && index === 0 && <div className="min-h-dvh" />}
-
-            {search && page && page.items.length > 0 && (
-              <ul className="mt-6 grid gap-3">
-                {page.items.map((flight) => (
-                  <FlightRow key={flight.id} flight={flight} search={search} />
-                ))}
-              </ul>
-            )}
-          </Fragment>
-        );
-      })}
-
-      {(!search || (answer && results.every(isEmpty))) && (
-        <section className="mt-6">
-          <h2 className="text-lg font-bold">Try one of these searches</h2>
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {sampleSearches.map(({ from, to, title }) => (
-              <li key={title}>
-                <Link
-                  href={`/?from=${from}&to=${to}&date=${sampleDate}&passengers=1`}
-                  onClick={keepFocus}
-                  className={`${secondaryStyle} block`}
+              {search && page && page.items.length > 0 && (
+                <ul
+                  aria-busy={isSorting}
+                  className="mt-6 grid gap-3 transition-opacity duration-200 aria-busy:opacity-65 motion-safe:animate-enter motion-reduce:transition-none"
                 >
-                  {title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                  {page.items.map((flight) => (
+                    <FlightRow
+                      key={flight.id}
+                      flight={flight}
+                      search={search}
+                    />
+                  ))}
+                </ul>
+              )}
+            </Fragment>
+          );
+        })}
+
+        {(!search || (results.length > 0 && results.every(isEmpty))) && (
+          <section className="mt-6">
+            <h2 className="text-lg font-bold">Try one of these searches</h2>
+            <ul className="mt-3 flex flex-wrap gap-3">
+              {sampleSearches.map(({ from, to, title }) => (
+                <li key={title}>
+                  <SearchLink
+                    address={getSearchAddress({ from, to, date: sampleDate })}
+                    onOpen={startSearch}
+                    className={`${secondaryStyle} block`}
+                  >
+                    {title}
+                  </SearchLink>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
     </>
   );
+}
+
+// Without a "from" and a "to", this is the start page.
+function readSearch(query: string, tomorrow: string): Trip | null {
+  const params = new URLSearchParams(query);
+  if (!params.has("from") && !params.has("to")) {
+    return null;
+  }
+
+  return {
+    from: params.get("from") ?? "",
+    to: params.get("to") ?? "",
+    date: params.get("date") ?? tomorrow,
+    returnDate: params.get("returnDate") ?? undefined,
+    passengers: Number(params.get("passengers") ?? 1),
+    sort: params.get("sort") === "departure" ? "departure" : undefined,
+  };
 }
 
 function SearchFields({

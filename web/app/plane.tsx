@@ -1,10 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
 
+// Without "isInstant", the plane shows up after 300 ms.
 export function Loading({
   isSmall = false,
+  isInstant = false,
   children,
 }: {
   isSmall?: boolean;
+  isInstant?: boolean;
   children: ReactNode;
 }) {
   const [isSlow, setIsSlow] = useState(false);
@@ -17,7 +20,9 @@ export function Loading({
     <div
       className={`flex flex-col items-center text-center ${isSmall ? "text-sm" : "pt-2 sm:pt-8"}`}
     >
-      <TakeOff className={isSmall ? "w-40" : "w-80"} />
+      <TakeOff
+        className={`${isSmall ? "w-40" : "w-80"} ${isInstant ? "" : "animate-appear"}`}
+      />
       <p className="mt-2 text-muted">
         {isSlow ? "Starting the server, please wait…" : children}
       </p>
@@ -27,11 +32,7 @@ export function Loading({
 
 function TakeOff({ className }: { className: string }) {
   return (
-    <svg
-      aria-hidden
-      viewBox="0 0 320 80"
-      className={`${className} max-w-full animate-appear`}
-    >
+    <svg aria-hidden viewBox="0 0 320 80" className={`${className} max-w-full`}>
       <path d="M0 75.5h320" className="stroke-control" />
       {/* The plane turns around the point where its main wheel touches the runway. */}
       <g transform="translate(160 75)">
