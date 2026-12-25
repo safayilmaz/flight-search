@@ -17,7 +17,7 @@ import {
   getSearchAddress,
   getSeatText,
   secondaryStyle,
-} from "../../flight-search";
+} from "../../flight-results";
 import { Loading } from "../../plane";
 
 type Answer = { flight?: Flight; error?: unknown };

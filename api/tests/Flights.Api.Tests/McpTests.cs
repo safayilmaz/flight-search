@@ -33,12 +33,14 @@ public sealed class McpTests(WebApplicationFactory<Program> factory, TestDatabas
     }
 
     [Fact]
-    public async Task Offers_two_tools_that_only_read_demo_data()
+    public async Task Has_a_name_and_two_tools_that_only_read_demo_data()
     {
         await using var client = await ConnectAsync();
 
         var tools = await client.ListToolsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
+        Assert.Equal("flight-search", client.ServerInfo?.Name);
+        Assert.Equal("Flight search demo", client.ServerInfo?.Title);
         Assert.Equal(["search_airports", "search_flights"], tools.Select(tool => tool.Name).Order());
         Assert.All(tools, tool =>
         {

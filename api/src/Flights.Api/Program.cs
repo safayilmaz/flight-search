@@ -30,7 +30,12 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
     .WithExposedHeaders(HeaderNames.RetryAfter)));
 
 // Lambda can send every request to another instance, so the server must not remember its clients.
-builder.Services.AddMcpServer()
+builder.Services.AddMcpServer(options => options.ServerInfo = new()
+{
+    Name = "flight-search",
+    Title = "Flight search demo",
+    Version = "1.0.0",
+})
     .WithHttpTransport(options => options.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<McpTools>();
 
