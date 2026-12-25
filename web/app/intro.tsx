@@ -2,6 +2,7 @@
 
 import {
   Fragment,
+  type ReactNode,
   useEffect,
   useRef,
   useState,
@@ -26,6 +27,8 @@ const cloud = [
   [208, 16, 48],
   [6, 30, 70],
 ];
+
+const sun = { x: 175, y: -205 };
 
 export const wait = (milliseconds: number) =>
   new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -99,7 +102,9 @@ export function Intro() {
             [340, 44, -1.3, 0.7],
             [660, 20, 1.2, 0.8],
           ]}
-        />
+        >
+          <circle cx={sun.x} cy={sun.y} r="480" fill="url(#sun)" />
+        </Clouds>
         <Clouds
           className="animate-fly"
           at={[
@@ -161,7 +166,15 @@ export function Intro() {
 }
 
 // Every place has x, y, width and height. A negative width turns the cloud around.
-function Clouds({ className, at }: { className: string; at: number[][] }) {
+function Clouds({
+  className,
+  at,
+  children,
+}: {
+  className: string;
+  at: number[][];
+  children?: ReactNode;
+}) {
   return (
     <svg
       aria-hidden
@@ -169,13 +182,25 @@ function Clouds({ className, at }: { className: string; at: number[][] }) {
       preserveAspectRatio="xMidYMid slice"
       className={`depth absolute inset-0 size-full overflow-visible ${className}`}
     >
-      {at.map(([x, y, width, height]) => (
-        <use
-          key={x}
-          href="#cloud"
-          transform={`translate(${x} ${y}) scale(${width} ${height})`}
-        />
-      ))}
+      {children}
+      {at.map(([x, y, width, height]) => {
+        // The same cloud in gold, a little closer to the sun, gives the white one a golden edge.
+        const distance = Math.hypot(sun.x - x, sun.y - y) / 12;
+        const [goldX, goldY] = [
+          x + (sun.x - x) / distance,
+          y + (sun.y - y) / distance,
+        ].map(Math.round);
+        const size = `scale(${width} ${height})`;
+        return (
+          <Fragment key={x}>
+            <use
+              href="#gold"
+              transform={`translate(${goldX} ${goldY}) ${size}`}
+            />
+            <use href="#cloud" transform={`translate(${x} ${y}) ${size}`} />
+          </Fragment>
+        );
+      })}
     </svg>
   );
 }
@@ -184,19 +209,39 @@ function Shapes() {
   return (
     <svg aria-hidden className="absolute size-0">
       <defs>
-        <radialGradient id="light">
-          <stop stopColor="var(--color-muted)" stopOpacity="0.75" />
-          <stop offset="0.5" stopColor="var(--color-muted)" stopOpacity="0.5" />
-          <stop offset="1" stopColor="var(--color-muted)" stopOpacity="0" />
+        <radialGradient id="sun">
+          <stop stopColor="var(--color-sun)" />
+          <stop offset="0.09" stopColor="var(--color-sun)" />
+          <stop offset="0.13" stopColor="var(--color-gold)" stopOpacity="0.6" />
+          <stop offset="0.35" stopColor="var(--color-sun)" stopOpacity="0.2" />
+          <stop offset="1" stopColor="var(--color-sun)" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="shade">
-          <stop stopColor="var(--color-background)" stopOpacity="0.5" />
+        <radialGradient id="light">
+          <stop stopColor="var(--color-foreground)" stopOpacity="0.95" />
+          <stop
+            offset="0.5"
+            stopColor="var(--color-foreground)"
+            stopOpacity="0.7"
+          />
           <stop
             offset="1"
-            stopColor="var(--color-background)"
+            stopColor="var(--color-foreground)"
             stopOpacity="0"
           />
         </radialGradient>
+        <radialGradient id="shade">
+          <stop stopColor="var(--color-shade)" stopOpacity="0.45" />
+          <stop offset="1" stopColor="var(--color-shade)" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="warm">
+          <stop offset="0.5" stopColor="var(--color-gold)" stopOpacity="0.6" />
+          <stop offset="1" stopColor="var(--color-gold)" stopOpacity="0" />
+        </radialGradient>
+        <g id="gold">
+          {cloud.map(([x, y, radius]) => (
+            <circle key={x} cx={x} cy={y} r={radius} fill="url(#warm)" />
+          ))}
+        </g>
         <g id="cloud">
           {cloud.map(([x, y, radius]) => (
             <Fragment key={x}>
@@ -241,6 +286,8 @@ function Shapes() {
   );
 }
 
+const blades = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330];
+
 function Plane() {
   return (
     <svg
@@ -256,23 +303,31 @@ function Plane() {
           <path d="m20 4 264-30" className="stroke-foreground" />
           <circle cx="97" cy="27" r="23" className="fill-control" />
           <circle cx="98" cy="22" r="24" className="fill-red" />
-          <circle
-            cx="98"
-            cy="22"
-            r="20"
-            className="fill-background stroke-foreground"
-            strokeWidth="2.5"
-          />
-          {/* A thick dashed line looks like the blades of the fan. */}
-          <circle
-            cx="98"
-            cy="22"
-            r="11"
-            className="fill-none stroke-control"
-            strokeWidth="14"
-            strokeDasharray="1 2.46"
-          />
-          <circle cx="98" cy="22" r="4.5" className="fill-muted" />
+          {/* The second scale turns the mirrored side back, so that both fans turn the same way. */}
+          <g transform={`translate(98 22) scale(${side} 1)`}>
+            <circle
+              r="20"
+              className="fill-background stroke-foreground"
+              strokeWidth="2.5"
+            />
+            <g className="animate-spin [animation-duration:600ms]">
+              {blades.map((angle) => (
+                <path
+                  key={angle}
+                  transform={`rotate(${angle})`}
+                  d="M-1-7C1-11 2-15 0-18.6L-5-18C-3-14-4-10-5-6z"
+                  className="fill-control"
+                />
+              ))}
+              <circle r="8.5" className="fill-background" />
+              <path
+                d="M0 0a1.7 1.7 0 0 1 3.4 0a3.4 3.4 0 0 1-6.8 0a5.1 5.1 0 0 1 10.2 0"
+                className="fill-none stroke-foreground"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+            </g>
+          </g>
         </g>
       ))}
       <ellipse cy="18" rx="30" ry="26" fill="url(#wing)" />
@@ -281,7 +336,7 @@ function Plane() {
       {[1, -1].map((side) => (
         <g key={side} transform={`scale(${side} 1)`}>
           <path
-            d="m1.5-19 12.5 1 2 9.500-14.500 1zM16.500-17.500l7.500 4 2 8-7.500-2.500z"
+            d="m1.5-19 12.5 1 2 9.5-14.5 1zM16.5-17.5l7.5 4 2 8-7.5-2.5z"
             className="fill-background"
           />
           <circle
