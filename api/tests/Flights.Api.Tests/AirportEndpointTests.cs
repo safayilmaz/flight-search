@@ -46,6 +46,17 @@ public sealed class AirportEndpointTests(WebApplicationFactory<Program> factory,
     [Theory]
     [InlineData("/api/airports")]
     [InlineData("/api/airports?query=")]
+    public async Task Returns_all_airports_by_city_without_a_query(string address)
+    {
+        var (status, body) = await GetAsync(address);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal(
+            ["AMS", "ATH", "BGO", "CPH", "HEL", "IST", "LIS", "LHR", "JFK", "OSL", "KEF", "FCO", "ARN", "TOS", "TRD"],
+            body.EnumerateArray().Select(airport => airport.GetProperty("iataCode").GetString()));
+    }
+
+    [Theory]
     [InlineData("/api/airports?query=o")]
     [InlineData("/api/airports?query=%EF%BF%BE%EF%BF%BE")]
     [InlineData("/api/airports?query=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]

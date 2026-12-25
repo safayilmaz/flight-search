@@ -11,7 +11,6 @@ import {
 } from "../../../api/client";
 import {
   Failure,
-  Loading,
   NotFound,
   formatDay,
   formatDuration,
@@ -20,6 +19,7 @@ import {
   getSeatText,
   secondaryStyle,
 } from "../../flight-search";
+import { Loading } from "../../plane";
 
 type Answer = { flight?: Flight; error?: unknown };
 
@@ -109,6 +109,14 @@ export function FlightDetails({
                 per passenger
               </span>
             </dd>
+            {passengers > 1 && (
+              <dd className="font-bold">
+                {formatPrice(flight, passengers)}{" "}
+                <span className="text-sm font-normal text-muted">
+                  for {passengers} passengers
+                </span>
+              </dd>
+            )}
             <dd className="mt-1 text-sm text-muted">
               This is a demo, so you can&apos;t book this flight.
             </dd>

@@ -93,6 +93,22 @@ test("works with only a keyboard", async ({ page }) => {
   await expect(page).toHaveURL(`${results}&sort=departure`);
 });
 
+test("swaps the airports without a new search", async ({ page }) => {
+  const from = page.getByRole("combobox", { name: "From" });
+  const to = page.getByRole("combobox", { name: "To" });
+  const swap = page.getByRole("button", { name: "Swap From and To" });
+
+  await page.goto(results);
+  await expect(from).toHaveValue("Oslo (OSL)");
+  await swap.click();
+
+  await expect(from).toHaveValue("Tromsø (TOS)");
+  await expect(to).toHaveValue("Oslo (OSL)");
+  // A search moves the focus at once, but the address changes a moment later.
+  await expect(swap).toBeFocused();
+  await expect(page).toHaveURL(results);
+});
+
 test("suggests other searches when there are no flights", async ({ page }) => {
   await page.goto(`/?from=HEL&to=TOS&date=${date}&passengers=1`);
   await expect(
@@ -134,7 +150,7 @@ test("has no accessibility problems", async ({ page }) => {
   await expectNoViolations(page);
 
   await flight.click();
-  await expect(page.getByText("per passenger")).toBeVisible();
+  await expect(page.getByText("for 2 passengers")).toBeVisible();
   await expectNoViolations(page);
 
   for (const address of ["/flights/unknown", "/unknown"]) {

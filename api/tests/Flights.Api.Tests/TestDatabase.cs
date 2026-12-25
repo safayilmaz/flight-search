@@ -34,9 +34,22 @@ public sealed class TestDatabase : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        await using var context = CreateContext();
-        // No cancellation token, so a cancelled test run still deletes its database.
-        await context.Database.EnsureDeletedAsync(CancellationToken.None);
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await using var context = CreateContext();
+                // No cancellation token, so a cancelled test run still deletes its database.
+                await context.Database.EnsureDeletedAsync(CancellationToken.None);
+                return;
+            }
+            // Autovacuum can be busy in the database, and only a superuser may stop it. It leaves after a moment.
+            catch (PostgresException exception)
+                when (exception.SqlState == PostgresErrorCodes.InsufficientPrivilege && attempt < 10)
+            {
+                await Task.Delay(200, CancellationToken.None);
+            }
+        }
     }
 
     private static string CreateConnectionString()

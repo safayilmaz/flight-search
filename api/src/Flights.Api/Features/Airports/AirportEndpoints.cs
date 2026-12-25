@@ -12,7 +12,8 @@ public static class AirportEndpoints
     private static async Task<Results<Ok<IReadOnlyList<Airport>>, ValidationProblem>> FindAsync(
         string? query, FlightsDbContext database, CancellationToken cancellationToken)
     {
-        if (query is null || !AirportSearch.IsValid(query))
+        query ??= "";
+        if (query != "" && !AirportSearch.IsValid(query))
         {
             return TypedResults.ValidationProblem(new Dictionary<string, string[]>
             {
