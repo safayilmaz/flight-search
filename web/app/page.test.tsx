@@ -8,14 +8,19 @@ import {
   within,
 } from "@testing-library/react";
 import axe from "axe-core";
+import type * as NextServer from "next/server";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { Airport, Flight } from "../api/client";
 import { proxy } from "../proxy";
 import { filterAirports } from "./fields";
 
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/server", async (importOriginal) => ({
+  ...(await importOriginal<typeof NextServer>()),
+  connection: async () => {},
+}));
 vi.mock("next/navigation", () => ({
+  usePathname: () => window.location.pathname,
   useSearchParams: () => new URLSearchParams(window.location.search),
 }));
 
@@ -106,19 +111,8 @@ function answerRoundTrip(
 
 async function openPage(address = "/") {
   window.history.replaceState(null, "", address);
-  const { pathname, searchParams: query } = new URL(
-    address,
-    "https://example.com",
-  );
-  const searchParams = Promise.resolve(Object.fromEntries(query));
-  const id = pathname.split("/")[2];
-  const { default: HomePage } = await import("./page");
-  const { default: FlightPage } = await import("./flights/[id]/page");
-  const { container } = render(
-    id
-      ? await FlightPage({ params: Promise.resolve({ id }), searchParams })
-      : await HomePage({ params: Promise.resolve({}), searchParams }),
-  );
+  const { default: Page } = await import("./page");
+  const { container } = render(await Page());
   // The plane stays for 600 ms.
   await wait(600);
   return container;
@@ -401,17 +395,14 @@ test("answers a click at once and shows the plane for 600 ms", async () => {
   ).toHaveLength(2);
 });
 
-test.each([
-  ["at once", 200, 200],
-  ["after the plane was there for 600 ms", 310, 900],
-])("puts the new order in place %s", async (_, answerTime, showTime) => {
+test("keeps the old order until the new one is here", async () => {
   const later = { ...flight, id: "A", flightNumber: "ZZ105" };
   answerFlights(pageOf(flight, later));
   await openPage("/?from=OSL&to=JFK&date=2027-07-15");
   const readFlights = () =>
     screen.getAllByRole("link", { name: /Flight/ }).map((a) => a.textContent);
   answerFlights(async () => {
-    await new Promise((resolve) => setTimeout(resolve, answerTime));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
     return pageOf(later, flight)();
   });
 
@@ -420,12 +411,18 @@ test.each([
   expect(screen.getByRole("link", { current: true }).textContent).toBe(
     "Earliest departure",
   );
-  expect(screen.getByRole("button", { name: "Search flights" })).toBeDefined();
-  await wait(showTime - 10);
+  await wait(1990);
   expect(readFlights()).toEqual(["Flight ZZ101", "Flight ZZ105"]);
+  expect(screen.getByRole("list").ariaBusy).toBe("true");
+  expect(screen.queryByText("Searching for flights…")).toBeNull();
   await wait(10);
   expect(readFlights()).toEqual(["Flight ZZ105", "Flight ZZ101"]);
-  expect(screen.queryByText("Searching for flights…")).toBeNull();
+
+  // Both orders are here now, so nobody waits again.
+  fetchMock.mockClear();
+  fireEvent.click(screen.getByRole("link", { name: "Lowest price" }));
+  expect(readFlights()).toEqual(["Flight ZZ101", "Flight ZZ105"]);
+  expect(fetchMock).not.toHaveBeenCalled();
 });
 
 test("sorts the flights", async () => {
@@ -745,6 +742,21 @@ test("offers to try again when the flight does not load", async () => {
   expect(screen.getByText(/Something went wrong/)).toBeDefined();
   expect(screen.getByRole("button", { name: "Try again" })).toBeDefined();
   await expectNoViolations(container);
+});
+
+test("looks for the flight again and shows the plane for 600 ms", async () => {
+  answerFlights(() => Promise.reject(new TypeError("Failed to fetch")));
+  await openPage("/flights/ZZ101-2027-07-15");
+  answerFlights(() => Response.json(flight));
+
+  fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+  await wait(590);
+  expect(screen.getByText("Looking for the flight…")).toBeDefined();
+  await wait(10);
+  expect(
+    screen.getByRole("heading", { name: "Oslo to New York" }),
+  ).toBeDefined();
 });
 
 test("allows only our own scripts and requests to the API", () => {

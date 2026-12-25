@@ -177,8 +177,8 @@ test("keeps the search in the address", async ({ page }) => {
 
 test("sorts without moving the page", async ({ page }) => {
   await page.goto(results);
-  const rows = page.getByRole("listitem");
-  await expect(rows.first()).toBeVisible();
+  const list = page.getByRole("list");
+  await expect(list).toBeVisible();
   const readHeight = () =>
     page.evaluate(() => document.documentElement.scrollHeight);
   const height = await readHeight();
@@ -190,19 +190,136 @@ test("sorts without moving the page", async ({ page }) => {
   });
 
   await page.getByRole("link", { name: "Earliest departure" }).click();
-  // The text belongs to the plane, which is not there for a short wait.
-  const plane = page.getByText("Searching for flights…");
-  expect(await plane.isVisible()).toBe(false);
-  await expect(plane).toBeVisible();
-  await expect(rows.first()).toBeVisible();
+  await expect(list).toHaveAttribute("aria-busy", "true");
   expect(await readHeight()).toBe(height);
 
   sendFlights();
-  await expect(plane).toBeHidden();
+  await expectOrder(list);
   expect(await readHeight()).toBe(height);
 });
 
+test("opens a flight and comes back without waiting", async ({ page }) => {
+  // The window is low, so the list starts below its end.
+  await page.setViewportSize({ width: 375, height: 400 });
+  await page.goto(results);
+  const flight = page.getByRole("link", { name: "Flight" }).last();
+  const back = page.getByRole("link", { name: "Back to results" });
+  await flight.scrollIntoViewIfNeeded();
+  const readPlace = () => page.evaluate(() => window.scrollY);
+  const place = await readPlace();
+  expect(place).toBeGreaterThan(0);
+
+  const requests: string[] = [];
+  page.on("request", (request) => requests.push(request.url()));
+  // Every text below the plane ends with these dots.
+  await page.evaluate(() =>
+    new MutationObserver(() => {
+      if (document.body.innerText.includes("…")) {
+        document.body.dataset.plane = "seen";
+      }
+    }).observe(document.body, { childList: true, subtree: true }),
+  );
+
+  await flight.click();
+  await expect(back).toBeVisible();
+  await expect(page).toHaveTitle("Flight details");
+  // Next.js reads the new title to screen readers, also when we change the address ourselves.
+  await expect(page.getByRole("alert")).toHaveText("Flight details");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  expect(await readPlace()).toBe(0);
+
+  await back.click();
+  await expect(flight).toBeFocused();
+  await expect(page).toHaveTitle("Flight search");
+  await expect(page.getByRole("alert")).toHaveText("Flight search");
+  await expect.poll(readPlace).toBe(place);
+
+  await page.goForward();
+  await expect(back).toBeVisible();
+  await page.goBack();
+  await expect(flight).toBeVisible();
+  await expect.poll(readPlace).toBe(place);
+
+  expect(requests).toEqual([]);
+  await expect(page.locator("[data-plane]")).toHaveCount(0);
+});
+
+test("does not wait for the web server", async ({ page }) => {
+  const flight = page.getByRole("link", { name: "Flight" }).first();
+  const back = page.getByRole("link", { name: "Back to results" });
+  const stopServer = () =>
+    page.route(
+      ({ port }) => port === "3000",
+      () => {},
+    );
+
+  const answer = await page.goto("/unknown");
+  expect(answer?.status()).toBe(404);
+  await expect(page).toHaveTitle("Page not found");
+  await stopServer();
+  await page.getByRole("link", { name: "Search for flights" }).click();
+  await expect(page.getByText("Try one of these searches")).toBeVisible();
+  await expect(page).toHaveTitle("Flight search");
+  await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveTitle("Page not found");
+  await page.unrouteAll();
+
+  await page.goto(results);
+  await flight.click();
+  await page.reload();
+  await expect(back).toBeVisible();
+  await stopServer();
+  await back.click();
+  await expect(flight).toBeVisible();
+});
+
+test("leaves every click with a key or the middle button to the browser", async ({
+  page,
+  context,
+}) => {
+  await page.goto(results);
+  const flight = page.getByRole("link", { name: "Flight" }).first();
+
+  const checkNewTab = async (options: Parameters<Locator["click"]>[0]) => {
+    const newTab = context.waitForEvent("page");
+    await flight.click(options);
+    const tab = await newTab;
+    await expect(tab).toHaveTitle("Flight details");
+    await expect(
+      tab.getByRole("heading", { name: "Oslo to Tromsø" }),
+    ).toBeVisible();
+    await tab.close();
+  };
+
+  await checkNewTab({ modifiers: ["ControlOrMeta"] });
+  await checkNewTab({ button: "middle" });
+  // In Chrome, this saves the page behind the link.
+  await flight.click({ modifiers: ["Alt"] });
+  await expect(page).toHaveURL(results);
+  await expect(flight).toBeVisible();
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("opens the address of a flight and the link to the search", async ({
+    page,
+  }) => {
+    const heading = page.getByRole("heading", { level: 1 });
+    const answer = await page.goto(`/flights/ZZ141-${date}`);
+    expect(answer?.status()).toBe(200);
+    await expect(heading).toHaveText("Flight details");
+
+    await page.goto("/unknown");
+    await page.getByRole("link", { name: "Search for flights" }).click();
+    await expect(heading).toHaveText("Flight search");
+  });
+});
+
 test("tries again after the API was down", async ({ page }) => {
+  const problems: string[] = [];
+  page.on("pageerror", (error) => problems.push(error.message));
   await page.route("**/api/flights?*", (route) => route.abort());
   await page.goto(results);
   await expect(page.getByText("Something went wrong")).toBeVisible();
@@ -212,6 +329,7 @@ test("tries again after the API was down", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: "Flight" }).first(),
   ).toBeVisible();
+  expect(problems).toEqual([]);
 });
 
 test("has no accessibility problems", async ({ page }) => {

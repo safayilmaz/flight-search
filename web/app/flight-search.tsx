@@ -1,14 +1,10 @@
 "use client";
 
-import { useSearchParams } from "next/navigation";
 import {
   type FormEvent,
   Fragment,
-  startTransition,
   useEffect,
-  useEffectEvent,
   useMemo,
-  useOptimistic,
   useRef,
   useState,
 } from "react";
@@ -22,21 +18,31 @@ import { AirportFields, Field, controlProps } from "./fields";
 import {
   Failure,
   FlightRow,
-  SearchLink,
   SortLinks,
   Summary,
   type Trip,
   getSearchAddress,
   secondaryStyle,
 } from "./flight-results";
-import { wait } from "./intro";
-import { Loading } from "./plane";
+import { Intro, wait } from "./intro";
+import { PageLink, openAddress, useAddress } from "./navigation";
+import { Loading, planeTime } from "./plane";
 
 type Result = { page?: FlightPage; error?: unknown };
-type Answer = { search: Trip; results: Result[] };
 
-// Stays until the visitor closes the site, so that the list is there at once on the way back from a flight.
-let savedAnswer: Answer | undefined;
+// Every answer stays until the visitor closes the site or presses "Search flights" again.
+let savedAnswers: Record<string, Result[] | undefined> = {};
+
+function save(search: Trip, results?: Result[]) {
+  savedAnswers = { ...savedAnswers, [getSearchAddress(search)]: results };
+  return savedAnswers;
+}
+
+export function findSavedFlight(id: string, query: string) {
+  return savedAnswers[`/?${query}`]
+    ?.flatMap(({ page }) => page?.items ?? [])
+    .find((flight) => flight.id === id);
+}
 
 // These routes have flights every day. A week ahead, they still have free seats.
 const sampleSearches = [
@@ -58,42 +64,27 @@ export function FlightSearch({
   const form = useRef<HTMLFormElement>(null);
   const searchButton = useRef<HTMLButtonElement>(null);
   const resultArea = useRef<HTMLDivElement>(null);
-  // The new search shows at once. The router follows a moment later.
-  const [query, setQuery] = useOptimistic(useSearchParams().toString());
+  const { query } = useAddress();
   const search = useMemo(() => readSearch(query, tomorrow), [query, tomorrow]);
-  const [answer, setAnswer] = useState(savedAnswer);
-  // Someone can press the button again without a change in the form.
-  const [attempt, setAttempt] = useState(0);
-  const waitingSince = useRef<number>(undefined);
+  const [answers, setAnswers] = useState(savedAnswers);
+  const [firstAnswers] = useState(answers);
 
+  const [answer, otherOrder] = search
+    ? getOrders(search).map((order) => answers[getSearchAddress(order)])
+    : [];
   const isTooEarly = search !== null && isReturnTooEarly(search);
-  const isWaiting = search !== null && !isTooEarly && answer?.search !== search;
-  const lastResults =
-    search && answer && isSameTrip(search, answer.search) ? answer.results : [];
-  // The same flights in another order. The old list stays until the new one is here.
+  const isWaiting = search !== null && !isTooEarly && !answer;
+  // The old list stays until the new order is here.
   const isSorting =
-    isWaiting && lastResults.some(({ page }) => page && page.items.length > 0);
+    isWaiting &&
+    otherOrder !== undefined &&
+    otherOrder.some(({ page }) => page && page.items.length > 0);
   const isSearching = isWaiting && !isSorting;
-  const results = isSearching ? [] : lastResults;
+  const results = answer ?? (isSorting ? otherOrder : []);
 
-  // The page changes the address itself, so nothing waits for the web server.
-  function open(address: string) {
-    const newQuery = address.slice("/?".length);
-    startTransition(() => {
-      setQuery(newQuery);
-      window.history[newQuery === query ? "replaceState" : "pushState"](
-        null,
-        "",
-        address,
-      );
-    });
-  }
-
-  function startSearch(address: string) {
-    waitingSince.current = undefined;
-    setAnswer(undefined);
-    setAttempt(attempt + 1);
-    open(address);
+  function startSearch(newSearch: Trip) {
+    getOrders(newSearch).forEach((order) => setAnswers(save(order)));
+    openAddress(getSearchAddress(newSearch));
     // The link that had the focus disappears with the new search.
     searchButton.current?.focus({ preventScroll: true });
     requestAnimationFrame(showResultArea);
@@ -117,25 +108,18 @@ export function FlightSearch({
     new FormData(event.currentTarget).forEach((value, name) =>
       values.append(name, String(value)),
     );
-    startSearch(`/?${values}`);
+    const newSearch = readSearch(values.toString(), tomorrow);
+    if (newSearch) {
+      startSearch(newSearch);
+    }
   }
 
-  // The plane comes at once for a search and after 300 ms for a new order. Then it stays for at least 600 ms.
-  const waitForPlane = useEffectEvent(async () => {
-    const elapsed = performance.now() - (waitingSince.current ?? 0);
-    const start = isSorting ? 300 : 0;
-    if (elapsed >= start) {
-      await wait(start + 600 - elapsed);
-    }
-  });
-
   useEffect(() => {
-    if (!search || isTooEarly) {
-      waitingSince.current = undefined;
+    if (!search || !isWaiting) {
       return;
     }
 
-    waitingSince.current ??= performance.now();
+    const plane = isSorting ? undefined : wait(planeTime);
     const controller = new AbortController();
     const requests = getDirections(search).map((direction) =>
       searchFlights(direction, controller.signal).then(
@@ -144,19 +128,17 @@ export function FlightSearch({
       ),
     );
     Promise.all(requests).then(async (newResults) => {
-      await waitForPlane();
+      await plane;
       if (!controller.signal.aborted) {
-        waitingSince.current = undefined;
-        savedAnswer = { search, results: newResults };
-        setAnswer(savedAnswer);
+        setAnswers(save(search, newResults));
       }
     });
     return () => controller.abort();
-  }, [search, isTooEarly, attempt]);
+  }, [search, isWaiting, isSorting]);
 
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("[aria-invalid=true]")?.focus();
-  }, [search, answer, attempt]);
+  }, [search, answers]);
 
   const isRoundTrip = search?.returnDate !== undefined;
   const returnErrors = isTooEarly
@@ -175,127 +157,128 @@ export function FlightSearch({
 
   const sortLinks = search &&
     results.some(({ page }) => page && page.totalCount > 1) && (
-      <SortLinks search={search} onSort={open} />
+      <SortLinks search={search} />
     );
 
   return (
     <>
-      <form
-        ref={form}
-        id="search"
-        action="/"
-        onSubmit={submit}
-        className="group card mt-8 grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[1fr_10rem_7rem_10rem] lg:has-[[name=returnDate]]:grid-cols-[1fr_1fr_7rem_10rem]"
-      >
-        <SearchFields
-          key={search && getSearchAddress({ ...search, sort: undefined })}
-          search={search}
-          tomorrow={tomorrow}
-          errors={{
-            ...getFieldErrors(results[0]),
-            ...(returnErrors && { returnDate: returnErrors }),
-          }}
-        />
-        {search?.sort && (
-          <input type="hidden" name="sort" value={search.sort} />
-        )}
-        <button
-          ref={searchButton}
-          type="submit"
-          data-pressed={isSearching || undefined}
-          className="press mt-2 h-12 rounded-lg bg-red px-6 font-bold text-on-red hover:bg-red-hover active:bg-red-pressed data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
+      {!search && <Intro />}
+      <main className="mx-auto w-full max-w-5xl grow px-4 py-10 sm:py-16">
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+          Flight search
+        </h1>
+        <p className="mt-3 text-muted">
+          A demo with a made-up airline. All flights and prices are sample data.
+        </p>
+        <form
+          ref={form}
+          id="search"
+          action="/"
+          onSubmit={submit}
+          className="group card mt-8 grid gap-4 p-4 sm:grid-cols-2 sm:p-6 lg:grid-cols-[1fr_10rem_7rem_10rem] lg:has-[[name=returnDate]]:grid-cols-[1fr_1fr_7rem_10rem]"
         >
-          {isSearching ? "Searching…" : "Search flights"}
-        </button>
-      </form>
+          <SearchFields
+            key={search && getSearchAddress({ ...search, sort: undefined })}
+            search={search}
+            tomorrow={tomorrow}
+            errors={{
+              ...getFieldErrors(results[0]),
+              ...(returnErrors && { returnDate: returnErrors }),
+            }}
+          />
+          {search?.sort && (
+            <input type="hidden" name="sort" value={search.sort} />
+          )}
+          <button
+            ref={searchButton}
+            type="submit"
+            data-pressed={isSearching || undefined}
+            className="press mt-2 h-12 rounded-lg bg-red px-6 font-bold text-on-red hover:bg-red-hover active:bg-red-pressed data-pressed:bg-red-pressed sm:col-span-2 sm:group-has-[[name=returnDate]]:col-span-1 sm:group-has-[[name=returnDate]]:mt-7 lg:col-span-1 lg:mt-7"
+          >
+            {isSearching ? "Searching…" : "Search flights"}
+          </button>
+        </form>
 
-      {/* On a phone the area stays as high as the screen, so that the page does not jump when the flights come. */}
-      <div
-        ref={resultArea}
-        className={`flow-root ${search ? "max-sm:min-h-dvh" : ""}`}
-      >
-        {isRoundTrip && sortLinks}
+        {/* On a phone the area stays as high as the screen, so that the page does not jump when the flights come. */}
+        <div
+          ref={resultArea}
+          className={`flow-root ${search ? "max-sm:min-h-dvh" : ""}`}
+        >
+          {isRoundTrip && sortLinks}
 
-        {names.map((name, index) => {
-          const { page, error } = results[index] ?? {};
-          const title = search && getTitle(search, results, name, index);
+          {names.map((name, index) => {
+            const { page, error } = results[index] ?? {};
+            const title = search && getTitle(search, results, name, index);
 
-          return (
-            <Fragment key={index}>
-              <div role="status" className="mt-10">
-                {title && page && (
-                  <Summary
-                    title={title}
-                    date={getDirections(search)[index].date}
-                    count={page.totalCount}
-                    isShared={!name}
-                    hasPriceNote={index === firstWithFlights}
-                  />
-                )}
-              </div>
-
-              {!isRoundTrip && sortLinks}
-
-              <div role="status" className="relative mt-6">
-                {isWaiting && index === 0 && (
-                  // Above the old list, so that nothing on the page moves.
-                  <div
-                    className={
-                      isSorting
-                        ? "card absolute inset-x-0 top-12 z-1 mx-auto w-fit max-w-full animate-appear px-6 pb-6"
-                        : ""
-                    }
-                  >
-                    <Loading isInstant>Searching for flights…</Loading>
-                  </div>
-                )}
-                {title && error !== undefined && !hasFieldErrors(error) && (
-                  <Failure
-                    title={name ? title : "The search did not work"}
-                    error={error}
-                    type="submit"
-                    form="search"
-                  />
-                )}
-              </div>
-
-              {search && page && page.items.length > 0 && (
-                <ul
-                  aria-busy={isSorting}
-                  className="mt-6 grid gap-3 transition-opacity duration-200 aria-busy:opacity-65 motion-safe:animate-enter motion-reduce:transition-none"
-                >
-                  {page.items.map((flight) => (
-                    <FlightRow
-                      key={flight.id}
-                      flight={flight}
-                      search={search}
+            return (
+              <Fragment key={index}>
+                <div role="status" className="mt-10">
+                  {title && page && (
+                    <Summary
+                      title={title}
+                      date={getDirections(search)[index].date}
+                      count={page.totalCount}
+                      isShared={!name}
+                      hasPriceNote={index === firstWithFlights}
                     />
-                  ))}
-                </ul>
-              )}
-            </Fragment>
-          );
-        })}
+                  )}
+                </div>
 
-        {(!search || (results.length > 0 && results.every(isEmpty))) && (
-          <section className="mt-6">
-            <h2 className="text-lg font-bold">Try one of these searches</h2>
-            <ul className="mt-3 flex flex-wrap gap-3">
-              {sampleSearches.map(({ from, to, title }) => (
-                <li key={title}>
-                  <SearchLink
-                    address={getSearchAddress({ from, to, date: sampleDate })}
-                    onOpen={startSearch}
-                    className={`${secondaryStyle} block`}
+                {!isRoundTrip && sortLinks}
+
+                <div role="status" className="mt-6">
+                  {isSearching && index === 0 && (
+                    <Loading>Searching for flights…</Loading>
+                  )}
+                  {title && error !== undefined && !hasFieldErrors(error) && (
+                    <Failure
+                      title={name ? title : "The search did not work"}
+                      error={error}
+                      type="submit"
+                      form="search"
+                    />
+                  )}
+                </div>
+
+                {search && page && page.items.length > 0 && (
+                  <ul
+                    aria-busy={isSorting}
+                    // On the way back from a flight, the list is there at once and does not come in softly.
+                    className={`mt-6 grid gap-3 transition-opacity duration-200 aria-busy:opacity-65 motion-reduce:transition-none ${answers === firstAnswers ? "" : "motion-safe:animate-enter"}`}
                   >
-                    {title}
-                  </SearchLink>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+                    {page.items.map((flight) => (
+                      <FlightRow
+                        key={flight.id}
+                        flight={flight}
+                        search={search}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </Fragment>
+            );
+          })}
+
+          {(!search || (results.length > 0 && results.every(isEmpty))) && (
+            <section className="mt-6">
+              <h2 className="text-lg font-bold">Try one of these searches</h2>
+              <ul className="mt-3 flex flex-wrap gap-3">
+                {sampleSearches.map(({ from, to, title }) => (
+                  <li key={title}>
+                    <PageLink
+                      address={getSearchAddress({ from, to, date: sampleDate })}
+                      onOpen={() => startSearch({ from, to, date: sampleDate })}
+                      className={`${secondaryStyle} block`}
+                    >
+                      {title}
+                    </PageLink>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </main>
     </>
   );
 }
@@ -464,9 +447,7 @@ function getTitle(
   return `${name && `${name}: `}${from} to ${to}`;
 }
 
-function isSameTrip(one: Trip, other: Trip) {
-  const [first, second] = [one, other].map((search) =>
-    getSearchAddress({ ...search, sort: undefined }),
-  );
-  return first === second;
+// The search itself, and then the same search in the other order.
+function getOrders(search: Trip): Trip[] {
+  return [search, { ...search, sort: search.sort ? undefined : "departure" }];
 }

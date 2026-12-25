@@ -6,7 +6,6 @@ import "./globals.css";
 const figtree = Figtree({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Flight search",
   description: "A small flight search app for a made-up airline.",
 };
 

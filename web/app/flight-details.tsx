@@ -1,13 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import {
-  type Airport,
-  ApiError,
-  type Flight,
-  getFlight,
-} from "../../../api/client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type Airport, ApiError, type Flight, getFlight } from "../api/client";
 import {
   Failure,
   NotFound,
@@ -17,30 +11,92 @@ import {
   getSearchAddress,
   getSeatText,
   secondaryStyle,
-} from "../../flight-results";
-import { Loading } from "../../plane";
+} from "./flight-results";
+import { FlightSearch, findSavedFlight } from "./flight-search";
+import { wait } from "./intro";
+import { PageLink, openAddress, useAddress } from "./navigation";
+import { Loading, planeTime } from "./plane";
 
 type Answer = { flight?: Flight; error?: unknown };
 
-export function FlightDetails({ id, query }: { id: string; query: string }) {
+// The address decides what to show.
+export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
+  const { pathname, query } = useAddress();
+  const shownPath = useRef(pathname);
+  const flightId = /^\/flights\/([^/]+)$/.exec(pathname)?.[1];
+
+  useLayoutEffect(() => {
+    if (shownPath.current === pathname) {
+      return;
+    }
+
+    // The link that had the focus is gone. On the way back, the focus returns to the flight.
+    const flightLink = [...document.links].find(
+      (link) => link.pathname === shownPath.current,
+    );
+    const heading = document.querySelector("h1");
+    heading?.setAttribute("tabindex", "-1");
+    const target = pathname === "/" && flightLink ? flightLink : heading;
+    target?.focus({ preventScroll: true });
+    shownPath.current = pathname;
+  }, [pathname]);
+
+  if (pathname === "/") {
+    return (
+      <>
+        <title>Flight search</title>
+        <FlightSearch {...dates} />
+      </>
+    );
+  }
+
+  if (flightId) {
+    return (
+      <>
+        <title>Flight details</title>
+        <FlightDetails key={flightId} id={flightId} query={query} />
+      </>
+    );
+  }
+
+  return (
+    <main className="flex grow flex-col px-4 py-10 sm:py-16">
+      <title>Page not found</title>
+      <NotFound title="Page not found">
+        This page doesn&apos;t exist or has moved.
+      </NotFound>
+    </main>
+  );
+}
+
+function FlightDetails({ id, query }: { id: string; query: string }) {
   const search = new URLSearchParams(query);
   const passengers = Number(search.get("passengers") ?? 1);
-  const [answer, setAnswer] = useState<Answer>();
+  const savedFlight = findSavedFlight(id, query);
+  const [answer, setAnswer] = useState<Answer | undefined>(
+    savedFlight && { flight: savedFlight },
+  );
 
   useEffect(() => {
+    if (answer) {
+      return;
+    }
+
+    const plane = wait(planeTime);
     const controller = new AbortController();
     getFlight(id, controller.signal)
       .then(
         (flight): Answer => ({ flight }),
         (error: unknown): Answer => ({ error }),
       )
-      .then((newAnswer) => {
+      .then(async (newAnswer) => {
+        await plane;
         if (!controller.signal.aborted) {
           setAnswer(newAnswer);
         }
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, answer]);
 
   const flight = answer?.flight;
   const isUnknown =
@@ -74,7 +130,7 @@ export function FlightDetails({ id, query }: { id: string; query: string }) {
           <Failure
             title="The flight did not load"
             error={answer.error}
-            onClick={() => window.location.reload()}
+            onClick={() => setAnswer(undefined)}
           />
         )}
       </div>
@@ -118,9 +174,9 @@ export function FlightDetails({ id, query }: { id: string; query: string }) {
       )}
 
       {flight && (
-        <Link
+        <PageLink
           // A link without a search leads to the day of the flight.
-          href={
+          address={
             search.has("from")
               ? `/?${query}`
               : getSearchAddress({
@@ -130,10 +186,16 @@ export function FlightDetails({ id, query }: { id: string; query: string }) {
                   passengers,
                 })
           }
+          // One step back in the browser, the list is still at the place where the visitor left it.
+          onOpen={(address) =>
+            window.history.state?.isFromList
+              ? window.history.back()
+              : openAddress(address)
+          }
           className={`${secondaryStyle} mt-6 self-start`}
         >
           Back to results
-        </Link>
+        </PageLink>
       )}
     </main>
   );
