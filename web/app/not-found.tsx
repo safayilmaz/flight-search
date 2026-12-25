@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
-import { NotFound } from "./flight-search";
+import { NotFound } from "./flight-results";
 
 export const metadata: Metadata = { title: "Page not found" };
 
