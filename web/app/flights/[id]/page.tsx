@@ -8,13 +8,12 @@ export default async function FlightPage({
   searchParams,
 }: PageProps<"/flights/[id]">) {
   const { id } = await params;
-  const { passengers, sort } = await searchParams;
-
-  return (
-    <FlightDetails
-      id={id}
-      passengers={Number(passengers ?? 1)}
-      sort={sort === "departure" ? sort : undefined}
-    />
+  const query = new URLSearchParams(
+    Object.entries(await searchParams).map(([name, value]) => [
+      name,
+      String(value),
+    ]),
   );
+
+  return <FlightDetails id={id} query={query.toString()} />;
 }

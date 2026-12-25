@@ -6,7 +6,6 @@ import {
   type Airport,
   ApiError,
   type Flight,
-  type FlightSearch as Search,
   getFlight,
 } from "../../../api/client";
 import {
@@ -23,15 +22,9 @@ import { Loading } from "../../plane";
 
 type Answer = { flight?: Flight; error?: unknown };
 
-export function FlightDetails({
-  id,
-  passengers,
-  sort,
-}: {
-  id: string;
-  passengers: number;
-  sort: Search["sort"];
-}) {
+export function FlightDetails({ id, query }: { id: string; query: string }) {
+  const search = new URLSearchParams(query);
+  const passengers = Number(search.get("passengers") ?? 1);
   const [answer, setAnswer] = useState<Answer>();
 
   useEffect(() => {
@@ -126,13 +119,21 @@ export function FlightDetails({
 
       {flight && (
         <Link
-          href={getSearchAddress({
-            from: flight.from.iataCode,
-            to: flight.to.iataCode,
-            date: flight.departsAt.slice(0, 10),
-            passengers,
-            sort,
-          })}
+          // An older link has only the passengers and the sort.
+          href={
+            search.has("from")
+              ? `/?${query}`
+              : getSearchAddress({
+                  from: flight.from.iataCode,
+                  to: flight.to.iataCode,
+                  date: flight.departsAt.slice(0, 10),
+                  passengers,
+                  sort:
+                    search.get("sort") === "departure"
+                      ? "departure"
+                      : undefined,
+                })
+          }
           className={`${secondaryStyle} mt-6 self-start`}
         >
           Back to results
