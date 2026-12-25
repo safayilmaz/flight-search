@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Flight search",
+    "slug": "flight-search",
+    "scheme": "flight-search",
+    "platforms": ["ios", "android"],
+    "userInterfaceStyle": "dark",
+    "plugins": ["expo-router"]
+  }
+}

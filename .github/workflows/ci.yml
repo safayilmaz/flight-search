@@ -17,6 +17,8 @@ jobs:
   api:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    outputs:
+      isChanged: ${{ steps.changes.outputs.isChanged }}
     defaults:
       run:
         working-directory: api
@@ -36,7 +38,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2
           persist-credentials: false
+      # Only these changes update the live API
+      - id: changes
+        run: git diff --quiet HEAD^ HEAD -- . ../infra ../.github/workflows/ci.yml || echo "isChanged=true" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: api/global.json
@@ -99,6 +105,30 @@ jobs:
           path: web/playwright-report/
           retention-days: 14
 
+  mobile:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: mobile/package.json
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      # Only what goes into the app: the test tools have problems without a fix
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
   secrets:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -118,8 +148,8 @@ jobs:
       - run: $RUNNER_TEMP/betterleaks git --redact
 
   deploy:
-    needs: [api, web, secrets]
-    if: github.ref == 'refs/heads/main'
+    needs: [api, web, mobile, secrets]
+    if: github.ref == 'refs/heads/main' && needs.api.outputs.isChanged == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
