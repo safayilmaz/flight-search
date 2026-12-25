@@ -25,6 +25,10 @@ export default function Layout() {
       }}
     >
       <Stack.Screen name="index" options={{ title: "Flight search" }} />
+      <Stack.Screen
+        name="flights"
+        options={{ title: "", headerLargeTitleEnabled: false }}
+      />
     </Stack>
   );
 }

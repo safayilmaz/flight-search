@@ -15,6 +15,7 @@ import {
   type FlightSearch as Search,
   searchFlights,
 } from "../api/client";
+import { addDays } from "../api/format";
 import { CheapestDays, useCheapestDays } from "./cheapest-days";
 import { AirportFields, Field, controlProps, useAirports } from "./fields";
 import {
@@ -23,7 +24,6 @@ import {
   SortLinks,
   Summary,
   type Trip,
-  addDays,
   getDirections,
   getSearchAddress,
   pageStyle,

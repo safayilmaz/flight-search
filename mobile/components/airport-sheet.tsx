@@ -1,4 +1,3 @@
-import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
@@ -13,7 +12,7 @@ import {
 } from "react-native";
 import { type Airport, getAirports } from "../../web/api/client";
 import { filterAirports } from "../../web/api/format";
-import { Text } from "./text";
+import { ErrorText, Text } from "./text";
 import { colors, fonts } from "../theme";
 
 type SheetProps = {
@@ -122,15 +121,7 @@ function AirportList({
           <View style={styles.message}>
             {onTryAgain ? (
               <>
-                <View role="alert" accessible style={styles.error}>
-                  <SymbolView
-                    name={{ ios: "exclamationmark.circle", android: "error" }}
-                    tintColor={colors.error}
-                  />
-                  <Text style={styles.errorText}>
-                    The airports did not load.
-                  </Text>
-                </View>
+                <ErrorText>The airports did not load.</ErrorText>
                 <LinkButton title="Try again" onPress={onTryAgain} />
               </>
             ) : airports ? (
@@ -202,8 +193,6 @@ const styles = StyleSheet.create({
   city: { flexShrink: 1 },
   code: { color: colors.muted },
   message: { alignItems: "center", gap: 8, padding: 32 },
-  error: { flexDirection: "row", alignItems: "center", gap: 8 },
-  errorText: { flexShrink: 1, color: colors.error },
   link: { minWidth: 44, minHeight: 44, justifyContent: "center" },
   linkText: { color: colors.accent },
   pressed: { opacity: 0.6 },

@@ -3,13 +3,15 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Airport, ApiError, type Flight, getFlight } from "../api/client";
 import {
-  Failure,
-  NotFound,
   formatDay,
   formatDuration,
   formatPrice,
-  getSearchAddress,
   getSeatText,
+} from "../api/format";
+import {
+  Failure,
+  NotFound,
+  getSearchAddress,
   pageStyle,
   secondaryStyle,
 } from "./flight-results";

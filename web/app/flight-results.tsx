@@ -1,21 +1,20 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
+import type { Flight, FlightSearch as Search } from "../api/client";
 import {
-  ApiError,
-  type Flight,
-  type FlightSearch as Search,
-} from "../api/client";
+  formatDay,
+  formatDuration,
+  formatPrice,
+  getErrorText,
+  getSeatText,
+  sorts,
+} from "../api/format";
 import { ErrorText } from "./fields";
 import { PageLink, openAddress } from "./navigation";
 
 // The API knows only one direction, so a round trip is two searches
 export type Trip = Search & { returnDate?: string };
-
-const sorts = [
-  { sort: undefined, title: "Lowest price" },
-  { sort: "departure", title: "Earliest departure" },
-] as const;
 
 export const pageStyle =
   "mx-auto w-full max-w-5xl grow px-4 pt-4 pb-10 sm:pt-8 sm:pb-16";
@@ -140,66 +139,15 @@ export function Failure({
   error,
   ...button
 }: { title: string; error: unknown } & ComponentProps<"button">) {
-  const isLimit = error instanceof ApiError && error.status === 429;
   return (
     <>
       <h2 className="text-2xl font-bold tracking-tight">{title}</h2>
-      <ErrorText>
-        {isLimit
-          ? "You sent many requests in a short time. Wait a minute and try again."
-          : "Something went wrong. Please try again."}
-      </ErrorText>
+      <ErrorText>{getErrorText(error)}</ErrorText>
       <button {...button} className={`${secondaryStyle} mt-4`}>
         Try again
       </button>
     </>
   );
-}
-
-export function formatDay(time: string) {
-  return new Date(time.slice(0, 10)).toLocaleDateString("en-GB", {
-    dateStyle: "full",
-    timeZone: "UTC",
-  });
-}
-
-export function addDays(date: string, count: number) {
-  const day = new Date(date);
-  if (Number.isNaN(day.getTime())) {
-    return "";
-  }
-
-  day.setUTCDate(day.getUTCDate() + count);
-  return day.toISOString().slice(0, 10);
-}
-
-export function formatDuration({ departsAt, arrivesAt }: Flight) {
-  const minutes = (Date.parse(arrivesAt) - Date.parse(departsAt)) / 60_000;
-  const hours = Math.floor(minutes / 60);
-  return [hours && `${hours} h`, minutes % 60 && `${minutes % 60} min`]
-    .filter(Boolean)
-    .join(" ");
-}
-
-export function formatPrice(
-  { price, currency }: Pick<Flight, "price" | "currency">,
-  passengers = 1,
-) {
-  return (price * passengers).toLocaleString("en-GB", {
-    style: "currency",
-    currency,
-    trailingZeroDisplay: "stripIfInteger",
-  });
-}
-
-export function getSeatText({ seatsAvailable }: Flight, passengers: number) {
-  if (seatsAvailable === 0) {
-    return "Sold out";
-  }
-
-  return seatsAvailable < passengers
-    ? `Only ${seatsAvailable} ${seatsAvailable === 1 ? "seat" : "seats"} left`
-    : "";
 }
 
 export function FlightRow({

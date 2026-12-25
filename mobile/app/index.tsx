@@ -1,3 +1,4 @@
+import { router } from "expo-router";
 import type { SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import {
@@ -26,6 +27,7 @@ export default function SearchScreen() {
   const [passengers, setPassengers] = useState(1);
   const [isFrom, setIsFrom] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
+  const canSearch = from !== undefined && to !== undefined;
 
   function open(isFromField: boolean) {
     setIsFrom(isFromField);
@@ -49,6 +51,21 @@ export default function SearchScreen() {
       setFrom(airport);
     } else {
       setTo(airport);
+    }
+  }
+
+  function search() {
+    if (from && to) {
+      router.navigate({
+        pathname: "/flights",
+        params: {
+          title: `${from.city} to ${to.city}`,
+          from: from.iataCode,
+          to: to.iataCode,
+          date,
+          passengers,
+        },
+      });
     }
   }
 
@@ -89,6 +106,20 @@ export default function SearchScreen() {
         </Row>
         <PassengerField count={passengers} onChange={setPassengers} />
       </View>
+      <Pressable
+        role="button"
+        disabled={!canSearch}
+        onPress={search}
+        style={({ pressed }) => [
+          styles.search,
+          pressed && styles.searchPressed,
+          !canSearch && styles.searchDisabled,
+        ]}
+      >
+        <Text style={[styles.searchText, !canSearch && styles.placeholder]}>
+          Search flights
+        </Text>
+      </Pressable>
       <AirportSheet
         title={isFrom ? "From" : "To"}
         isOpen={isOpen}
@@ -144,5 +175,22 @@ const styles = StyleSheet.create({
   bold: { fontFamily: fonts.bold },
   placeholder: { color: colors.passive },
   swap: { position: "absolute", top: "50%", right: 16, marginTop: -22 },
+  search: {
+    minHeight: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 16,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    borderColor: "transparent",
+    borderRadius: 12,
+    backgroundColor: colors.red,
+  },
+  searchPressed: { backgroundColor: colors.redPressed },
+  searchDisabled: {
+    borderColor: colors.control,
+    backgroundColor: "transparent",
+  },
+  searchText: { color: colors.onRed, fontFamily: fonts.bold },
   pressed: { opacity: 0.6 },
 });
