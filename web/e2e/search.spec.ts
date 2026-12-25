@@ -247,6 +247,28 @@ test("opens a flight and comes back without waiting", async ({ page }) => {
   await expect(page.locator("[data-plane]")).toHaveCount(0);
 });
 
+test("does not move sideways when the scrollbar goes away", async ({
+  page,
+}) => {
+  // The list is higher than this window, the details are not.
+  await page.setViewportSize({ width: 1280, height: 950 });
+  const heading = page.getByRole("heading", { level: 1 });
+  const readScrollbar = () =>
+    page.evaluate(
+      () => window.innerWidth - document.documentElement.clientWidth,
+    );
+  await page.goto(results);
+  const flight = page.getByRole("link", { name: "Flight" }).first();
+  await expect(flight).toBeVisible();
+  const left = (await heading.boundingBox())?.x;
+  expect(await readScrollbar()).toBeGreaterThan(0);
+
+  await flight.click();
+  await expect(heading).toHaveText("Flight details");
+  expect(await readScrollbar()).toBe(0);
+  expect((await heading.boundingBox())?.x).toBe(left);
+});
+
 test("does not wait for the web server", async ({ page }) => {
   const flight = page.getByRole("link", { name: "Flight" }).first();
   const back = page.getByRole("link", { name: "Back to results" });

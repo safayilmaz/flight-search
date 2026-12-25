@@ -209,6 +209,17 @@
     color-scheme: dark;
   }
 
+  /* As wide as the window, so a scrollbar covers the edge of the page and does not move it. "scrollbar-gutter" leaves an empty strip next to the pictures. */
+  body {
+    width: 100vw;
+    overflow-x: clip;
+
+    /* On a small window, the scrollbar would touch the cards. */
+    @media (width < 64rem) {
+      padding-right: calc(100vw - 100%);
+    }
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 2px;
