@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { selectionAsync } from "expo-haptics";
 import { renderRouter, testRouter } from "expo-router/testing-library";
-import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import {
+  AccessibilityInfo,
+  Appearance,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import type { Airport, Flight } from "../web/api/client";
 import SearchScreen from "./app/index";
 
@@ -28,6 +33,7 @@ const createFlight = (flight: Partial<Flight>): Flight => ({
   ...flight,
 });
 const fetchMock = jest.spyOn(globalThis, "fetch");
+const setColorScheme = jest.spyOn(Appearance, "setColorScheme");
 
 // Only for Android: the real one asks the phone for its colours
 jest.mock("@expo/ui/community/datetime-picker", () => ({
@@ -51,6 +57,16 @@ async function choose(field: string, city: string) {
     await screen.findByRole("button", { name: new RegExp(`${city}, Norway`) }),
   );
 }
+
+const expectSecondOfJanuary = () =>
+  Platform.OS === "android"
+    ? expect(
+        screen.getByRole("button", { name: "Date, 2 Jan 2027" }),
+      ).toBeOnTheScreen()
+    : expect(screen.getByTestId("date")).toHaveProp(
+        "selection",
+        "2027-01-02T00:00:00.000Z",
+      );
 
 const expectRoute = (from: string, to: string) => {
   for (const name of [`From, ${from}`, `To, ${to}`]) {
@@ -187,12 +203,16 @@ const startApp = () => renderRouter(`${__dirname}/app`);
 async function search(
   flights: () => Promise<Response>,
   getDays?: typeof answerDays,
+  passengers = 1,
 ) {
   // Already 26 December in Oslo
   jest.useFakeTimers({ now: new Date("2026-12-25T23:30:00Z") });
   await startApp();
   await choose("From", "Oslo");
   await choose("To", "Tromsø");
+  for (let count = 1; count < passengers; count++) {
+    await fireEvent.press(screen.getByTestId("plus"));
+  }
   mockFlights(flights, getDays);
   await press("Search flights");
 }
@@ -211,7 +231,7 @@ const getSearches = (path = "/api/flights") =>
 const getFlights = () =>
   screen
     .getAllByLabelText(/^Flight ZZ/)
-    .map((flight) => flight.props["aria-label"]);
+    .map(({ props }) => props.accessibilityLabel ?? props["aria-label"]);
 
 afterEach(() => jest.useRealTimers());
 
@@ -398,16 +418,7 @@ test("opens another day from the prices of seven days", async () => {
   expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
 
   await testRouter.back("/");
-  if (Platform.OS === "android") {
-    expect(
-      screen.getByRole("button", { name: "Date, 2 Jan 2027" }),
-    ).toBeOnTheScreen();
-  } else {
-    expect(screen.getByTestId("date")).toHaveProp(
-      "selection",
-      "2027-01-02T00:00:00.000Z",
-    );
-  }
+  expectSecondOfJanuary();
 });
 
 test("shows the flights also without the prices of the days", async () => {
@@ -417,4 +428,135 @@ test("shows the flights also without the prices of the days", async () => {
   await wait(600);
   expect(getFlights()).toHaveLength(1);
   expect(screen.queryByRole("button", { name: /December/ })).toBeNull();
+});
+
+const newYork: Airport = {
+  iataCode: "JFK",
+  city: "New York",
+  name: "John F. Kennedy International Airport",
+  country: "United States",
+  timeZone: "America/New_York",
+};
+
+test("opens a flight at once and goes back to the same list", async () => {
+  await search(
+    answer([
+      createFlight({
+        to: newYork,
+        departsAt: "2027-07-15T23:30:00+02:00",
+        arrivesAt: "2027-07-16T01:35:00-04:00",
+        price: 412.5,
+      }),
+      late,
+    ]),
+  );
+  await wait(600);
+  await fireEvent.press(
+    screen.getByRole("radio", { name: "Earliest departure" }),
+  );
+  await wait(0);
+  const flights = getFlights();
+  const requestCount = fetchMock.mock.calls.length;
+
+  await press(/^Flight ZZ101/);
+  expect(
+    screen.getByRole("heading", { name: "Oslo to New York" }),
+  ).toBeOnTheScreen();
+  for (const label of [
+    "Departure. 23:30. Thursday, 15 July 2027. Central European Summer Time, UTC+02:00. Oslo Airport (OSL). Oslo, Norway",
+    "Arrival. 01:35. Friday, 16 July 2027. Eastern Daylight Time, UTC-04:00. John F. Kennedy International Airport (JFK). New York, United States",
+    "Seats, 9 left",
+    "Price per passenger, €412.50",
+  ]) {
+    expect(screen.getByLabelText(label)).toBeOnTheScreen();
+  }
+  for (const text of [
+    "Flight ZZ101, 8 h 5 min",
+    "This is a demo, so you can't book this flight.",
+  ]) {
+    expect(screen.getByText(text)).toBeOnTheScreen();
+  }
+  expect(screen.queryByText(/^Price for/)).toBeNull();
+
+  await testRouter.back();
+  expect(getFlights()).toEqual(flights);
+  expect(
+    screen.getByRole("radio", { name: "Earliest departure" }),
+  ).toBeChecked();
+  expect(fetchMock).toHaveBeenCalledTimes(requestCount);
+});
+
+test("opens only flights with enough seats and shows the price for all", async () => {
+  await search(
+    answer([
+      createFlight({ price: 98.5 }),
+      late,
+      createFlight({ id: "ZZ105", flightNumber: "ZZ105", seatsAvailable: 0 }),
+    ]),
+    undefined,
+    2,
+  );
+  await wait(600);
+  expect(getFlights()).toEqual([
+    expect.stringMatching(/^Flight ZZ101/),
+    expect.stringMatching(/^Flight ZZ103.*Only 1 seat left$/),
+    expect.stringMatching(/^Flight ZZ105.*Sold out$/),
+  ]);
+  expect(screen.getAllByRole("button", { name: /^Flight/ })).toHaveLength(1);
+
+  await press(/^Flight ZZ101/);
+  expect(
+    screen.getByLabelText("Price per passenger, €98.50"),
+  ).toBeOnTheScreen();
+  expect(
+    screen.getByLabelText("Price for 2 passengers, €197"),
+  ).toBeOnTheScreen();
+});
+
+test("is dark on every phone and goes back with only an arrow", async () => {
+  await search(answer([createFlight({})]));
+  await wait(600);
+  await press(/^Flight ZZ101/);
+  expect(setColorScheme).toHaveBeenCalledWith("dark");
+  const headers = screen.container
+    .queryAll(({ type }) => type === "RNSScreenStackHeaderConfig")
+    .map(({ props }) => props);
+  expect(headers).toEqual(
+    ["Flight search", "Oslo to Tromsø", "Flight details"].map((title) =>
+      expect.objectContaining({
+        title,
+        userInterfaceStyle: "dark",
+        backTitleVisible: false,
+      }),
+    ),
+  );
+  if (Platform.OS === "ios") {
+    // With a colour here, iOS 26 hides the large title
+    expect(headers[0]).toMatchObject({
+      largeTitle: true,
+      backgroundColor: "transparent",
+    });
+  }
+});
+
+test("opens an example search a week ahead and fills the form", async () => {
+  jest.useFakeTimers({ now: new Date("2026-12-25T23:30:00Z") });
+  await startApp();
+  await fireEvent.press(screen.getByTestId("plus"));
+  mockFlights(answer([createFlight({})]));
+  await press("Copenhagen to London");
+  expect(getSearches()).toEqual([
+    expect.objectContaining({
+      from: "CPH",
+      to: "LHR",
+      date: "2027-01-02",
+      passengers: "2",
+    }),
+  ]);
+  await wait(600);
+  expect(getFlights()).toHaveLength(1);
+
+  await testRouter.back("/");
+  expectRoute("Copenhagen (CPH)", "London (LHR)");
+  expectSecondOfJanuary();
 });

@@ -6,6 +6,26 @@ export const sorts = [
   { sort: "departure", title: "Earliest departure" },
 ] as const;
 
+// Flights every day, and a week ahead still with free seats
+export const sampleSearches = [
+  {
+    from: { iataCode: "OSL", city: "Oslo" },
+    to: { iataCode: "HEL", city: "Helsinki" },
+  },
+  {
+    from: { iataCode: "OSL", city: "Oslo" },
+    to: { iataCode: "TOS", city: "Tromsø" },
+  },
+  {
+    from: { iataCode: "CPH", city: "Copenhagen" },
+    to: { iataCode: "LHR", city: "London" },
+  },
+];
+
+export function getSampleDate() {
+  return getDateInDays(7);
+}
+
 // Same rules as AirportSearch in the API, but one letter is enough
 export function filterAirports(airports: Airport[], text: string) {
   const start = simplify(text);
@@ -54,6 +74,14 @@ export function formatDay(time: string) {
     dateStyle: "full",
     timeZone: "UTC",
   });
+}
+
+export function formatTimeZone(time: string, { timeZone }: Airport) {
+  const name = new Date(time)
+    .toLocaleDateString("en-GB", { timeZone, timeZoneName: "long" })
+    // Not formatToParts, the iPhone app cuts the name into words
+    .replace(/^[\d/, ]+/, "");
+  return `${name}, UTC${time.slice(19)}`;
 }
 
 export function formatPart(date: string, part: Intl.DateTimeFormatOptions) {
@@ -111,3 +139,5 @@ export function getErrorText(error: unknown) {
     ? "You sent many requests in a short time. Wait a minute and try again."
     : "Something went wrong. Please try again.";
 }
+
+export const demoText = "This is a demo, so you can't book this flight.";

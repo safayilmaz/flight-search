@@ -3,9 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { type Airport, ApiError, type Flight, getFlight } from "../api/client";
 import {
+  demoText,
   formatDay,
   formatDuration,
   formatPrice,
+  formatTimeZone,
   getSeatText,
 } from "../api/format";
 import {
@@ -189,9 +191,7 @@ function FlightDetails({ id, query }: { id: string; query: string }) {
                 </span>
               </dd>
             )}
-            <dd className="mt-1 text-sm text-muted">
-              This is a demo, so you can&apos;t book this flight.
-            </dd>
+            <dd className="mt-1 text-sm text-muted">{demoText}</dd>
           </div>
         </dl>
       )}
@@ -232,13 +232,6 @@ function Stop({
   time: string;
   airport: Airport;
 }) {
-  const timeZone = new Intl.DateTimeFormat("en-GB", {
-    timeZone: airport.timeZone,
-    timeZoneName: "long",
-  })
-    .formatToParts(new Date(time))
-    .find(({ type }) => type === "timeZoneName")?.value;
-
   return (
     <div>
       <dt className="text-sm text-muted">{label}</dt>
@@ -248,7 +241,7 @@ function Stop({
           <span className="block">{formatDay(time)}</span>
         </time>
         <span className="block text-sm text-muted">
-          {timeZone}, UTC{time.slice(19)}
+          {formatTimeZone(time, airport)}
         </span>
         <span className="mt-3 block font-bold">
           {airport.name} ({airport.iataCode})
