@@ -3,6 +3,7 @@ import type { SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import {
   AccessibilityInfo,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,10 +17,14 @@ import {
 } from "../../web/api/format";
 import { AirportSheet } from "../components/airport-sheet";
 import { DateField } from "../components/date-field";
+import { Landscape } from "../components/landscape";
 import { PassengerField } from "../components/passenger-field";
 import { RoundButton, Row } from "../components/row";
 import { Text } from "../components/text";
 import { button, card, colors, fonts } from "../theme";
+
+// The picture goes up behind the large title. Android has no large title
+const pictureTop = Platform.OS === "ios" ? -180 : -90;
 
 type Place = Pick<Airport, "iataCode" | "city">;
 
@@ -84,6 +89,7 @@ export default function SearchScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.page}
     >
+      <Landscape top={pictureTop} />
       <View style={styles.card}>
         <View>
           <AirportField
@@ -193,7 +199,8 @@ function AirportField({
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 48 },
+  // The form starts below the bridge
+  page: { padding: 16, paddingTop: 290 + pictureTop, paddingBottom: 48 },
   card,
   // The space on the right is for the swap button
   airport: { flexShrink: 1, gap: 2, marginRight: 56 },

@@ -4,6 +4,13 @@
     "slug": "flight-search",
     "scheme": "flight-search",
     "platforms": ["ios", "android"],
+    "icon": "./assets/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-android.png",
+        "backgroundColor": "#0B0B0C"
+      }
+    },
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0B0B0C",
     "plugins": ["expo-router"]

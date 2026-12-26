@@ -8,6 +8,7 @@ import {
   formatPrice,
   formatTimeZone,
 } from "../../web/api/format";
+import { Landscape } from "../components/landscape";
 import { Text } from "../components/text";
 import { card, colors, fonts } from "../theme";
 
@@ -23,10 +24,11 @@ export default function FlightScreen() {
       contentContainerStyle={styles.page}
     >
       <View>
+        <Landscape />
         <Text role="heading" style={styles.title}>
           {flight.from.city} to {flight.to.city}
         </Text>
-        <Text style={styles.muted}>
+        <Text>
           Flight {flight.flightNumber}, {formatDuration(flight)}
         </Text>
       </View>

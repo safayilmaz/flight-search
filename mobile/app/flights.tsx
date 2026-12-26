@@ -17,6 +17,7 @@ import {
 import { formatDay, getErrorText, sorts } from "../../web/api/format";
 import { CheapestDays } from "../components/cheapest-days";
 import { FlightCard } from "../components/flight-card";
+import { Landscape } from "../components/landscape";
 import { Loading } from "../components/plane";
 import { ErrorText, Text } from "../components/text";
 import { button, colors, fonts } from "../theme";
@@ -111,6 +112,7 @@ export default function FlightsScreen() {
         )}
         ListHeaderComponent={
           <View style={styles.header}>
+            <Landscape />
             <CheapestDays
               from={from}
               to={to}
@@ -123,7 +125,7 @@ export default function FlightsScreen() {
               {formatDay(date)}
             </Text>
             {page && page.totalCount > 0 && (
-              <Text style={styles.muted}>{getSummary(page, passengers)}</Text>
+              <Text>{getSummary(page, passengers)}</Text>
             )}
             {page && page.totalCount > 1 && (
               <SortButtons

@@ -32,7 +32,11 @@ export default function Layout() {
         screenOptions={{
           headerTitleAlign: "center",
           headerTitleStyle: { fontFamily: fonts.bold },
+          // On iOS, the header gets its colour only when the page moves up
+          headerTransparent: { ios: true },
           headerStyle: { backgroundColor: colors.background },
+          headerLargeStyle: { backgroundColor: "transparent" },
+          headerShadowVisible: false,
           headerTintColor: colors.foreground,
           headerBackButtonDisplayMode: "minimal",
         }}
