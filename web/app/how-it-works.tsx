@@ -96,6 +96,32 @@ export function HowItWorks() {
       </div>
 
       <section className="mt-16">
+        <h2 className="text-2xl font-bold tracking-tight">The mobile app</h2>
+        <p className="mt-3 max-w-2xl">
+          The app finds one-way flights with the same API. It is one React
+          Native project for iPhone and Android, and it uses the same code as
+          the website for the API, dates and prices. I tested it on an iPhone,
+          and it is not in an app store.
+        </p>
+        <ul className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
+          {appPictures.map(([src, alt]) => (
+            <li key={src}>
+              {/* next/image writes inline styles, and our Content Security Policy blocks them */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt={alt}
+                width="720"
+                height="1519"
+                loading="lazy"
+                className="w-full"
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="mt-16">
         <h2 className="text-2xl font-bold tracking-tight">
           Search with an AI app
         </h2>
@@ -105,7 +131,6 @@ export function HowItWorks() {
           mobile app.
         </p>
         <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
-          {/* next/image writes inline styles, and our Content Security Policy blocks them */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/cheapest-day.webp"
@@ -137,31 +162,6 @@ export function HowItWorks() {
             </ol>
           </div>
         </div>
-      </section>
-
-      <section className="mt-16">
-        <h2 className="text-2xl font-bold tracking-tight">The mobile app</h2>
-        <p className="mt-3 max-w-2xl">
-          The app finds one-way flights with the same API. It is one React
-          Native project for iPhone and Android, and it uses the same code as
-          the website for the API, dates and prices. I tested it on an iPhone,
-          and it is not in an app store.
-        </p>
-        <ul className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
-          {appPictures.map(([src, alt]) => (
-            <li key={src}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={src}
-                alt={alt}
-                width="720"
-                height="1519"
-                loading="lazy"
-                className="w-full"
-              />
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="mt-16">
