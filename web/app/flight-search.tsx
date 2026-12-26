@@ -1,23 +1,17 @@
 "use client";
 
 import {
-  type FormEvent,
+  type SubmitEvent,
   Fragment,
   useEffect,
   useMemo,
   useRef,
   useState,
 } from "react";
-import {
-  type Airport,
-  ApiError,
-  type FlightPage,
-  type FlightSearch as Search,
-  searchFlights,
-} from "../api/client";
-import { addDays, sampleSearches } from "../api/format";
+import { type Airport, ApiError, searchFlights } from "../api/client";
+import { sampleSearches } from "../api/format";
 import { CheapestDays, smallCardStyle, useCheapestDays } from "./cheapest-days";
-import { AirportFields, Field, controlProps, useAirports } from "./fields";
+import { useAirports } from "./fields";
 import {
   Failure,
   FlightRow,
@@ -32,27 +26,9 @@ import {
 import { Intro, wait } from "./intro";
 import { PageLink, openAddress, useAddress } from "./navigation";
 import { Loading, planeTime } from "./plane";
-
-type Result = { page?: FlightPage; error?: unknown };
-
-// Not in state: the list must still be here after a flight page
-// Per direction: a new return day keeps the outbound flights
-let savedAnswers: Record<string, Result | undefined> = {};
-
-function save(direction: Search, result?: Result) {
-  savedAnswers = { ...savedAnswers, [getSearchAddress(direction)]: result };
-  return savedAnswers;
-}
-
-export function findSavedFlight(id: string, query: string) {
-  const search = readSearch(query, "");
-  return (search ? getDirections(search) : [])
-    .flatMap(
-      (direction) =>
-        savedAnswers[getSearchAddress(direction)]?.page?.items ?? [],
-    )
-    .find((flight) => flight.id === id);
-}
+import { SearchFields } from "./search-fields";
+import { getOrders, isReturnTooEarly, readSearch } from "./search-query";
+import { type Result, hasFlights, save, savedAnswers } from "./saved-answers";
 
 const planeHeight = 220;
 
@@ -119,7 +95,7 @@ export function FlightSearch({
     }
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const values = new URLSearchParams();
     new FormData(event.currentTarget).forEach((value, name) =>
@@ -354,123 +330,6 @@ export function FlightSearch({
   );
 }
 
-function readSearch(query: string, tomorrow: string): Trip | null {
-  const params = new URLSearchParams(query);
-  if (!params.has("from") && !params.has("to")) {
-    return null;
-  }
-
-  return {
-    from: params.get("from") ?? "",
-    to: params.get("to") ?? "",
-    date: params.get("date") ?? tomorrow,
-    returnDate: params.get("returnDate") ?? undefined,
-    passengers: Number(params.get("passengers") ?? 1),
-    sort: params.get("sort") === "departure" ? "departure" : undefined,
-  };
-}
-
-function SearchFields({
-  search,
-  tomorrow,
-  errors,
-}: {
-  search: Trip | null;
-  tomorrow: string;
-  errors: Record<string, string[]>;
-}) {
-  const [isRoundTrip, setIsRoundTrip] = useState(
-    search?.returnDate !== undefined,
-  );
-  const [date, setDate] = useState(search?.date ?? tomorrow);
-  const [returnDate, setReturnDate] = useState(search?.returnDate);
-
-  return (
-    <div className="contents">
-      <fieldset className="col-span-full flex gap-6">
-        <legend className="sr-only">Trip</legend>
-        {["One-way", "Round trip"].map((title, index) => (
-          <label key={title} className="flex items-center gap-2 py-1">
-            <input
-              type="radio"
-              name="trip"
-              // No form has this ID: in the address, the return date already says it
-              form="none"
-              checked={isRoundTrip === (index === 1)}
-              onChange={() => setIsRoundTrip(index === 1)}
-              className="size-4 accent-red"
-            />
-            {title}
-          </label>
-        ))}
-      </fieldset>
-      <AirportFields
-        from={search?.from ?? ""}
-        to={search?.to ?? ""}
-        errors={errors}
-      />
-      <Field
-        name="date"
-        label={isRoundTrip ? "Departure date" : "Date"}
-        error={errors.date?.[0]}
-      >
-        <input
-          {...controlProps("date", errors.date?.[0])}
-          type="date"
-          name="date"
-          value={date}
-          onChange={(event) => setDate(event.target.value)}
-        />
-      </Field>
-      {isRoundTrip && (
-        <Field
-          name="returnDate"
-          label="Return date"
-          error={errors.returnDate?.[0]}
-        >
-          <input
-            {...controlProps("returnDate", errors.returnDate?.[0])}
-            type="date"
-            name="returnDate"
-            value={returnDate ?? addDays(date, 7)}
-            onChange={(event) => setReturnDate(event.target.value)}
-          />
-        </Field>
-      )}
-      <Field
-        name="passengers"
-        label="Passengers"
-        error={errors.passengers?.[0]}
-      >
-        <select
-          {...controlProps("passengers", errors.passengers?.[0])}
-          name="passengers"
-          defaultValue={String(search?.passengers ?? 1)}
-        >
-          {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((count) => (
-            <option key={count}>{count}</option>
-          ))}
-        </select>
-        <svg
-          aria-hidden
-          viewBox="0 0 16 16"
-          className="pointer-events-none absolute top-11 right-3 size-4"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-        >
-          <path d="m3 6 5 5 5-5" />
-        </svg>
-      </Field>
-    </div>
-  );
-}
-
-// The API never sees both dates together
-function isReturnTooEarly({ date, returnDate = "" }: Trip) {
-  return Date.parse(returnDate) < Date.parse(date);
-}
-
 function getFieldErrors(result?: Result) {
   return result?.error instanceof ApiError ? result.error.fieldErrors : {};
 }
@@ -479,10 +338,6 @@ function hasFieldErrors(error: unknown) {
   return ["from", "to", "date", "passengers"].some(
     (name) => name in getFieldErrors({ error }),
   );
-}
-
-function hasFlights(result?: Result) {
-  return result?.page !== undefined && result.page.items.length > 0;
 }
 
 // An empty list has no city names
@@ -500,8 +355,4 @@ function getTitle(
   const from = flight?.from.city ?? getCity(direction.from);
   const to = flight?.to.city ?? getCity(direction.to);
   return `${name && `${name}: `}${from} to ${to}`;
-}
-
-function getOrders(search: Search): Search[] {
-  return [search, { ...search, sort: search.sort ? undefined : "departure" }];
 }
