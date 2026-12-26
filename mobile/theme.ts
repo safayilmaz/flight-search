@@ -10,6 +10,7 @@ export const colors = {
   line: "rgba(255,255,255,0.10)",
   control: "#7E7276",
   error: "#F5B942",
+  cheapest: "#7FD6A8",
 };
 
 export const cardGradient =

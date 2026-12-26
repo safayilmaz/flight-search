@@ -56,6 +56,13 @@ export function formatDay(time: string) {
   });
 }
 
+export function formatPart(date: string, part: Intl.DateTimeFormatOptions) {
+  return new Date(date).toLocaleDateString("en-GB", {
+    ...part,
+    timeZone: "UTC",
+  });
+}
+
 export function addDays(date: string, count: number) {
   const day = new Date(date);
   if (Number.isNaN(day.getTime())) {
@@ -77,11 +84,13 @@ export function formatDuration({ departsAt, arrivesAt }: Flight) {
 export function formatPrice(
   { price, currency }: Pick<Flight, "price" | "currency">,
   passengers = 1,
+  currencyDisplay: "symbol" | "name" = "symbol",
 ) {
   const total = price * passengers;
   return total.toLocaleString("en-GB", {
     style: "currency",
     currency,
+    currencyDisplay,
     // Not trailingZeroDisplay, the iPhone app does not know it
     minimumFractionDigits: Number.isInteger(total) ? 0 : undefined,
   });

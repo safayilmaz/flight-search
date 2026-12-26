@@ -1,4 +1,4 @@
-import { router } from "expo-router";
+import { router, useGlobalSearchParams } from "expo-router";
 import type { SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import {
@@ -27,7 +27,13 @@ export default function SearchScreen() {
   const [passengers, setPassengers] = useState(1);
   const [isFrom, setIsFrom] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
+  const { date: shownDate } = useGlobalSearchParams<{ date?: string }>();
   const canSearch = from !== undefined && to !== undefined;
+
+  // Another day was chosen above the flights
+  if (shownDate && shownDate !== date) {
+    setDate(shownDate);
+  }
 
   function open(isFromField: boolean) {
     setIsFrom(isFromField);

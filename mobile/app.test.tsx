@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { selectionAsync } from "expo-haptics";
 import { renderRouter, testRouter } from "expo-router/testing-library";
 import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
 import type { Airport, Flight } from "../web/api/client";
@@ -32,6 +33,8 @@ const fetchMock = jest.spyOn(globalThis, "fetch");
 jest.mock("@expo/ui/community/datetime-picker", () => ({
   DateTimePicker: "DateTimePicker",
 }));
+
+jest.mock("expo-haptics", () => ({ selectionAsync: jest.fn() }));
 
 beforeEach(() => {
   process.env.EXPO_PUBLIC_API_URL = "https://api.example.com";
@@ -153,17 +156,58 @@ const late = createFlight({
 const answer = (items: Flight[]) => async () =>
   Response.json({ items, page: 1, pageSize: 20, totalCount: items.length });
 
-async function search(flights: () => Promise<Response>) {
-  await renderRouter("./app");
+// Like the API: no days in the past. No flights on 30 December
+async function answerDays({ searchParams }: URL) {
+  const days = [];
+  const day = new Date("2026-12-26");
+  for (; day <= new Date(searchParams.get("endDate") ?? "");) {
+    const date = day.toISOString().slice(0, 10);
+    const price = date === "2027-01-01" ? 98.5 : 100 + day.getUTCDate();
+    days.push(
+      date === "2026-12-30"
+        ? { date, price: null, currency: null }
+        : { date, price, currency: "EUR" },
+    );
+    day.setUTCDate(day.getUTCDate() + 1);
+  }
+  return Response.json({ days });
+}
+
+const daysPath = "/api/flights/cheapest-days";
+const mockFlights = (flights: () => Promise<Response>, getDays = answerDays) =>
+  fetchMock.mockImplementation(async (input) => {
+    const url = new URL(String(input));
+    return url.pathname === daysPath ? getDays(url) : flights();
+  });
+
+// "./app" loads React twice when a terminal on Windows says c: and not C:
+declare const __dirname: string;
+const startApp = () => renderRouter(`${__dirname}/app`);
+
+async function search(
+  flights: () => Promise<Response>,
+  getDays?: typeof answerDays,
+) {
+  // Already 26 December in Oslo
+  jest.useFakeTimers({ now: new Date("2026-12-25T23:30:00Z") });
+  await startApp();
   await choose("From", "Oslo");
   await choose("To", "Tromsø");
-  fetchMock.mockImplementation(flights);
+  mockFlights(flights, getDays);
   await press("Search flights");
 }
 
+const pullDown = () =>
+  fireEvent(
+    screen.container.queryAll(({ type }) => type === "RCTRefreshControl")[0],
+    "refresh",
+  );
 const wait = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
-const getSearch = () =>
-  new URL(String(fetchMock.mock.lastCall?.[0])).searchParams;
+const getSearches = (path = "/api/flights") =>
+  fetchMock.mock.calls
+    .map(([url]) => new URL(String(url)))
+    .filter(({ pathname }) => pathname === path)
+    .map(({ searchParams }) => Object.fromEntries(searchParams));
 const getFlights = () =>
   screen
     .getAllByLabelText(/^Flight ZZ/)
@@ -172,23 +216,21 @@ const getFlights = () =>
 afterEach(() => jest.useRealTimers());
 
 test("searches only with two airports and keeps the form", async () => {
-  await renderRouter("./app");
+  await startApp();
   await choose("From", "Oslo");
   const button = screen.getByRole("button", { name: "Search flights" });
   expect(button).toBeDisabled();
   await choose("To", "Tromsø");
   await fireEvent.press(screen.getByTestId("plus"));
 
-  fetchMock.mockImplementation(answer([createFlight({}), late]));
+  mockFlights(answer([createFlight({}), late]));
   await fireEvent.press(button);
   // A second tap opens nothing
   await fireEvent.press(button);
   expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
-  expect(Object.fromEntries(getSearch())).toMatchObject({
-    from: "OSL",
-    to: "TOS",
-    passengers: "2",
-  });
+  expect(getSearches()).toEqual([
+    expect.objectContaining({ from: "OSL", to: "TOS", passengers: "2" }),
+  ]);
   await wait(599);
   expect(screen.queryByText(/^2 flights/)).toBeNull();
   await wait(1);
@@ -212,11 +254,11 @@ test("sorts and refreshes without hiding the old list", async () => {
   await wait(600);
   expect(screen.getByRole("radio", { name: "Lowest price" })).toBeChecked();
 
-  fetchMock.mockImplementation(answer([createFlight({}), late]));
+  mockFlights(answer([createFlight({}), late]));
   await fireEvent.press(
     screen.getByRole("radio", { name: "Earliest departure" }),
   );
-  expect(getSearch().get("sort")).toBe("departure");
+  expect(getSearches().at(-1)?.sort).toBe("departure");
   await wait(0);
   expect(
     screen.getByRole("radio", { name: "Earliest departure" }),
@@ -224,12 +266,12 @@ test("sorts and refreshes without hiding the old list", async () => {
   expect(getFlights()[0]).toMatch(/^Flight ZZ101/);
 
   let finish = (_: Response) => {};
-  fetchMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
-  const list = () =>
-    screen.container.queryAll(({ type }) => type === "RCTRefreshControl")[0];
-  await fireEvent(list(), "refresh");
+  mockFlights(() => new Promise((resolve) => (finish = resolve)));
+  expect(getSearches(daysPath)).toHaveLength(1);
+  await pullDown();
   expect(getFlights()).toHaveLength(2);
-  expect(getSearch().get("sort")).toBe("departure");
+  expect(getSearches().at(-1)?.sort).toBe("departure");
+  expect(getSearches(daysPath)).toHaveLength(2);
   await act(async () => finish(await answer([late])()));
   await wait(0);
   expect(getFlights()).toHaveLength(1);
@@ -264,7 +306,7 @@ test.each([
   expect(screen.getByRole("alert")).toBeOnTheScreen();
   expect(screen.getByText(message)).toBeOnTheScreen();
 
-  fetchMock.mockImplementation(answer([createFlight({})]));
+  mockFlights(answer([createFlight({})]));
   await press("Try again");
   expect(screen.queryByRole("alert")).toBeNull();
   expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
@@ -301,4 +343,78 @@ test.each([
   );
   await wait(1000);
   expect(screen.getByText(/^Starting the server/)).toBeOnTheScreen();
+});
+
+const getDays = () =>
+  screen
+    .getAllByRole("button", { name: /day \d+ (December|January), / })
+    .map((day) => day.props.accessibilityLabel);
+
+test("opens another day from the prices of seven days", async () => {
+  await search(answer([createFlight({})]));
+  await wait(600);
+  expect(getSearches(daysPath)).toEqual([
+    {
+      from: "OSL",
+      to: "TOS",
+      startDate: "2026-12-12",
+      endDate: "2027-01-11",
+      passengers: "1",
+    },
+  ]);
+  expect(getDays()).toEqual([
+    "Saturday 26 December, 126 euros",
+    "Sunday 27 December, 127 euros",
+    "Monday 28 December, 128 euros",
+    "Tuesday 29 December, 129 euros",
+    "Wednesday 30 December, no price",
+    "Thursday 31 December, 131 euros",
+    "Friday 1 January, 98.50 euros, cheapest",
+  ]);
+  expect(screen.getByText("–")).toBeOnTheScreen();
+
+  mockFlights(answer([late]));
+  await press(/^Friday 1 January/);
+  expect(selectionAsync).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole("button", { selected: true })).toHaveAccessibleName(
+    "Friday 1 January, 98.50 euros, cheapest",
+  );
+  expect(getDays()[0]).toMatch(/^Tuesday 29 December/);
+  expect(getDays()[6]).toMatch(/^Monday 4 January/);
+  // Still there for the slide, but not for VoiceOver
+  expect(screen.queryByText("Mon 28")).toBeNull();
+  expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
+  await wait(600);
+  expect(getFlights()).toHaveLength(1);
+  expect(getSearches().map(({ date }) => date)).toEqual([
+    "2026-12-27",
+    "2027-01-01",
+  ]);
+  expect(getSearches(daysPath)).toHaveLength(1);
+
+  // The flights of Friday must not stay below Saturday
+  await press(/^Saturday 2 January/);
+  await pullDown();
+  expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
+
+  await testRouter.back("/");
+  if (Platform.OS === "android") {
+    expect(
+      screen.getByRole("button", { name: "Date, 2 Jan 2027" }),
+    ).toBeOnTheScreen();
+  } else {
+    expect(screen.getByTestId("date")).toHaveProp(
+      "selection",
+      "2027-01-02T00:00:00.000Z",
+    );
+  }
+});
+
+test("shows the flights also without the prices of the days", async () => {
+  await search(answer([createFlight({})]), () =>
+    Promise.reject(new Error("fetch failed")),
+  );
+  await wait(600);
+  expect(getFlights()).toHaveLength(1);
+  expect(screen.queryByRole("button", { name: /December/ })).toBeNull();
 });
