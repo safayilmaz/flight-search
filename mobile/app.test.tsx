@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import { selectionAsync } from "expo-haptics";
 import { renderRouter, testRouter } from "expo-router/testing-library";
-import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import {
+  AccessibilityInfo,
+  Appearance,
+  Platform,
+  StyleSheet,
+} from "react-native";
 import type { Airport, Flight } from "../web/api/client";
 import SearchScreen from "./app/index";
 
@@ -28,6 +33,7 @@ const createFlight = (flight: Partial<Flight>): Flight => ({
   ...flight,
 });
 const fetchMock = jest.spyOn(globalThis, "fetch");
+const setColorScheme = jest.spyOn(Appearance, "setColorScheme");
 
 // Only for Android: the real one asks the phone for its colours
 jest.mock("@expo/ui/community/datetime-picker", () => ({
@@ -51,6 +57,16 @@ async function choose(field: string, city: string) {
     await screen.findByRole("button", { name: new RegExp(`${city}, Norway`) }),
   );
 }
+
+const expectSecondOfJanuary = () =>
+  Platform.OS === "android"
+    ? expect(
+        screen.getByRole("button", { name: "Date, 2 Jan 2027" }),
+      ).toBeOnTheScreen()
+    : expect(screen.getByTestId("date")).toHaveProp(
+        "selection",
+        "2027-01-02T00:00:00.000Z",
+      );
 
 const expectRoute = (from: string, to: string) => {
   for (const name of [`From, ${from}`, `To, ${to}`]) {
@@ -402,16 +418,7 @@ test("opens another day from the prices of seven days", async () => {
   expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
 
   await testRouter.back("/");
-  if (Platform.OS === "android") {
-    expect(
-      screen.getByRole("button", { name: "Date, 2 Jan 2027" }),
-    ).toBeOnTheScreen();
-  } else {
-    expect(screen.getByTestId("date")).toHaveProp(
-      "selection",
-      "2027-01-02T00:00:00.000Z",
-    );
-  }
+  expectSecondOfJanuary();
 });
 
 test("shows the flights also without the prices of the days", async () => {
@@ -452,7 +459,9 @@ test("opens a flight at once and goes back to the same list", async () => {
   const requestCount = fetchMock.mock.calls.length;
 
   await press(/^Flight ZZ101/);
-  expect(screen.getByRole("heading")).toHaveTextContent("Oslo to New York");
+  expect(
+    screen.getByRole("heading", { name: "Oslo to New York" }),
+  ).toBeOnTheScreen();
   for (const label of [
     "Departure. 23:30. Thursday, 15 July 2027. Central European Summer Time, UTC+02:00. Oslo Airport (OSL). Oslo, Norway",
     "Arrival. 01:35. Friday, 16 July 2027. Eastern Daylight Time, UTC-04:00. John F. Kennedy International Airport (JFK). New York, United States",
@@ -502,4 +511,52 @@ test("opens only flights with enough seats and shows the price for all", async (
   expect(
     screen.getByLabelText("Price for 2 passengers, €197"),
   ).toBeOnTheScreen();
+});
+
+test("is dark on every phone and goes back with only an arrow", async () => {
+  await search(answer([createFlight({})]));
+  await wait(600);
+  await press(/^Flight ZZ101/);
+  expect(setColorScheme).toHaveBeenCalledWith("dark");
+  const headers = screen.container
+    .queryAll(({ type }) => type === "RNSScreenStackHeaderConfig")
+    .map(({ props }) => props);
+  expect(headers).toEqual(
+    ["Flight search", "Oslo to Tromsø", "Flight details"].map((title) =>
+      expect.objectContaining({
+        title,
+        userInterfaceStyle: "dark",
+        backTitleVisible: false,
+      }),
+    ),
+  );
+  if (Platform.OS === "ios") {
+    // With a colour here, iOS 26 hides the large title
+    expect(headers[0]).toMatchObject({
+      largeTitle: true,
+      backgroundColor: "transparent",
+    });
+  }
+});
+
+test("opens an example search a week ahead and fills the form", async () => {
+  jest.useFakeTimers({ now: new Date("2026-12-25T23:30:00Z") });
+  await startApp();
+  await fireEvent.press(screen.getByTestId("plus"));
+  mockFlights(answer([createFlight({})]));
+  await press("Copenhagen to London");
+  expect(getSearches()).toEqual([
+    expect.objectContaining({
+      from: "CPH",
+      to: "LHR",
+      date: "2027-01-02",
+      passengers: "2",
+    }),
+  ]);
+  await wait(600);
+  expect(getFlights()).toHaveLength(1);
+
+  await testRouter.back("/");
+  expectRoute("Copenhagen (CPH)", "London (LHR)");
+  expectSecondOfJanuary();
 });

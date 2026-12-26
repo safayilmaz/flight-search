@@ -19,7 +19,7 @@ import { CheapestDays } from "../components/cheapest-days";
 import { FlightCard } from "../components/flight-card";
 import { Loading } from "../components/plane";
 import { ErrorText, Text } from "../components/text";
-import { colors, fonts } from "../theme";
+import { button, colors, fonts } from "../theme";
 
 // The first search shows the plane, sorting and refreshing keep the old list
 type SearchRequest = {
@@ -240,16 +240,7 @@ const styles = StyleSheet.create({
   day: { fontFamily: fonts.bold, fontSize: 22 },
   muted: { color: colors.muted },
   sorts: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  button: {
-    minHeight: 44,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderWidth: 1,
-    borderColor: colors.control,
-    borderRadius: 8,
-  },
+  button,
   sort: { flexDirection: "row", flexGrow: 1, gap: 6 },
   sortText: { fontSize: 15 },
   chosen: { borderColor: colors.red },

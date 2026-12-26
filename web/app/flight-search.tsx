@@ -15,7 +15,7 @@ import {
   type FlightSearch as Search,
   searchFlights,
 } from "../api/client";
-import { addDays } from "../api/format";
+import { addDays, sampleSearches } from "../api/format";
 import { CheapestDays, useCheapestDays } from "./cheapest-days";
 import { AirportFields, Field, controlProps, useAirports } from "./fields";
 import {
@@ -54,13 +54,6 @@ export function findSavedFlight(id: string, query: string) {
     )
     .find((flight) => flight.id === id);
 }
-
-// Flights every day, and a week ahead still with free seats
-const sampleSearches = [
-  { from: "OSL", to: "HEL", title: "Oslo to Helsinki" },
-  { from: "OSL", to: "TOS", title: "Oslo to Tromsø" },
-  { from: "CPH", to: "LHR", title: "Copenhagen to London" },
-];
 
 const planeHeight = 220;
 
@@ -322,17 +315,24 @@ export function FlightSearch({
             <section className="mt-6">
               <h2 className="text-lg font-bold">Try one of these searches</h2>
               <ul className="mt-3 flex flex-wrap gap-3">
-                {sampleSearches.map(({ from, to, title }) => (
-                  <li key={title}>
-                    <PageLink
-                      address={getSearchAddress({ from, to, date: sampleDate })}
-                      onOpen={() => startSearch({ from, to, date: sampleDate })}
-                      className={`${secondaryStyle} block`}
-                    >
-                      {title}
-                    </PageLink>
-                  </li>
-                ))}
+                {sampleSearches.map(({ from, to }) => {
+                  const sample = {
+                    from: from.iataCode,
+                    to: to.iataCode,
+                    date: sampleDate,
+                  };
+                  return (
+                    <li key={to.iataCode}>
+                      <PageLink
+                        address={getSearchAddress(sample)}
+                        onOpen={() => startSearch(sample)}
+                        className={`${secondaryStyle} block`}
+                      >
+                        {`${from.city} to ${to.city}`}
+                      </PageLink>
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}

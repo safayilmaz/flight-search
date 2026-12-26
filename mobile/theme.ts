@@ -25,4 +25,15 @@ export const card: ViewStyle = {
   experimental_backgroundImage: cardGradient,
 };
 
+export const button: ViewStyle = {
+  minHeight: 44,
+  alignItems: "center",
+  justifyContent: "center",
+  paddingHorizontal: 12,
+  paddingVertical: 8,
+  borderWidth: 1,
+  borderColor: colors.control,
+  borderRadius: 8,
+};
+
 export const fonts = { regular: "Figtree", bold: "Figtree-Bold" };

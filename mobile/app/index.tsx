@@ -9,20 +9,26 @@ import {
   View,
 } from "react-native";
 import type { Airport } from "../../web/api/client";
-import { getDateInDays } from "../../web/api/format";
+import {
+  getDateInDays,
+  getSampleDate,
+  sampleSearches,
+} from "../../web/api/format";
 import { AirportSheet } from "../components/airport-sheet";
 import { DateField } from "../components/date-field";
 import { PassengerField } from "../components/passenger-field";
 import { RoundButton, Row } from "../components/row";
 import { Text } from "../components/text";
-import { card, colors, fonts } from "../theme";
+import { button, card, colors, fonts } from "../theme";
 
-const getTitle = (airport?: Airport) =>
+type Place = Pick<Airport, "iataCode" | "city">;
+
+const getTitle = (airport?: Place) =>
   airport && `${airport.city} (${airport.iataCode})`;
 
 export default function SearchScreen() {
-  const [from, setFrom] = useState<Airport>();
-  const [to, setTo] = useState<Airport>();
+  const [from, setFrom] = useState<Place>();
+  const [to, setTo] = useState<Place>();
   const [date, setDate] = useState(() => getDateInDays(1));
   const [passengers, setPassengers] = useState(1);
   const [isFrom, setIsFrom] = useState(true);
@@ -60,19 +66,17 @@ export default function SearchScreen() {
     }
   }
 
-  function search() {
-    if (from && to) {
-      router.navigate({
-        pathname: "/flights",
-        params: {
-          title: `${from.city} to ${to.city}`,
-          from: from.iataCode,
-          to: to.iataCode,
-          date,
-          passengers,
-        },
-      });
-    }
+  function search(from: Place, to: Place, date: string) {
+    router.navigate({
+      pathname: "/flights",
+      params: {
+        title: `${from.city} to ${to.city}`,
+        from: from.iataCode,
+        to: to.iataCode,
+        date,
+        passengers,
+      },
+    });
   }
 
   return (
@@ -115,7 +119,7 @@ export default function SearchScreen() {
       <Pressable
         role="button"
         disabled={!canSearch}
-        onPress={search}
+        onPress={() => canSearch && search(from, to, date)}
         style={({ pressed }) => [
           styles.search,
           pressed && styles.searchPressed,
@@ -126,6 +130,27 @@ export default function SearchScreen() {
           Search flights
         </Text>
       </Pressable>
+      <Text role="heading" style={styles.samplesTitle}>
+        Try one of these searches
+      </Text>
+      <View style={styles.samples}>
+        {sampleSearches.map((sample) => (
+          <Pressable
+            key={sample.to.iataCode}
+            role="button"
+            onPress={() => {
+              setFrom(sample.from);
+              setTo(sample.to);
+              search(sample.from, sample.to, getSampleDate());
+            }}
+            style={({ pressed }) => [button, pressed && styles.pressed]}
+          >
+            <Text style={styles.sample}>
+              {sample.from.city} to {sample.to.city}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
       <AirportSheet
         title={isFrom ? "From" : "To"}
         isOpen={isOpen}
@@ -144,7 +169,7 @@ function AirportField({
 }: {
   label: string;
   icon: SymbolViewProps["name"];
-  airport?: Airport;
+  airport?: Place;
   onPress: () => void;
 }) {
   const title = getTitle(airport) ?? "Choose an airport";
@@ -193,5 +218,8 @@ const styles = StyleSheet.create({
     backgroundColor: "transparent",
   },
   searchText: { color: colors.onRed, fontFamily: fonts.bold },
+  samplesTitle: { marginTop: 32, fontFamily: fonts.bold, fontSize: 20 },
+  samples: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12 },
+  sample: { color: colors.accent },
   pressed: { opacity: 0.6 },
 });

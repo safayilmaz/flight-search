@@ -6,6 +6,26 @@ export const sorts = [
   { sort: "departure", title: "Earliest departure" },
 ] as const;
 
+// Flights every day, and a week ahead still with free seats
+export const sampleSearches = [
+  {
+    from: { iataCode: "OSL", city: "Oslo" },
+    to: { iataCode: "HEL", city: "Helsinki" },
+  },
+  {
+    from: { iataCode: "OSL", city: "Oslo" },
+    to: { iataCode: "TOS", city: "Tromsø" },
+  },
+  {
+    from: { iataCode: "CPH", city: "Copenhagen" },
+    to: { iataCode: "LHR", city: "London" },
+  },
+];
+
+export function getSampleDate() {
+  return getDateInDays(7);
+}
+
 // Same rules as AirportSearch in the API, but one letter is enough
 export function filterAirports(airports: Airport[], text: string) {
   const start = simplify(text);
