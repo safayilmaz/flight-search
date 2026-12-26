@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
-import { Platform } from "react-native";
-import type { Airport } from "../web/api/client";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { renderRouter, testRouter } from "expo-router/testing-library";
+import { AccessibilityInfo, Platform, StyleSheet } from "react-native";
+import type { Airport, Flight } from "../web/api/client";
 import SearchScreen from "./app/index";
 
 const createAirport = (iataCode: string, city: string): Airport => ({
@@ -10,7 +11,21 @@ const createAirport = (iataCode: string, city: string): Airport => ({
   country: "Norway",
   timeZone: "Europe/Oslo",
 });
-const airports = [createAirport("OSL", "Oslo"), createAirport("TOS", "Tromsø")];
+const oslo = createAirport("OSL", "Oslo");
+const tromso = createAirport("TOS", "Tromsø");
+const airports = [oslo, tromso];
+const createFlight = (flight: Partial<Flight>): Flight => ({
+  id: "ZZ101-2026-12-27",
+  flightNumber: "ZZ101",
+  from: oslo,
+  to: tromso,
+  departsAt: "2026-12-27T08:00:00+01:00",
+  arrivesAt: "2026-12-27T09:55:00+01:00",
+  price: 106,
+  currency: "EUR",
+  seatsAvailable: 9,
+  ...flight,
+});
 const fetchMock = jest.spyOn(globalThis, "fetch");
 
 // Only for Android: the real one asks the phone for its colours
@@ -125,5 +140,165 @@ test("starts with tomorrow in Oslo and keeps the chosen day", async () => {
     });
     expect(picker).toHaveProp("selection", "2027-01-15T00:00:00.000Z");
   }
-  jest.useRealTimers();
+});
+
+const late = createFlight({
+  id: "ZZ103-2026-12-27",
+  flightNumber: "ZZ103",
+  departsAt: "2026-12-27T23:30:00+01:00",
+  arrivesAt: "2026-12-28T01:25:00+01:00",
+  price: 98.5,
+  seatsAvailable: 1,
+});
+const answer = (items: Flight[]) => async () =>
+  Response.json({ items, page: 1, pageSize: 20, totalCount: items.length });
+
+async function search(flights: () => Promise<Response>) {
+  await renderRouter("./app");
+  await choose("From", "Oslo");
+  await choose("To", "Tromsø");
+  fetchMock.mockImplementation(flights);
+  await press("Search flights");
+}
+
+const wait = (time: number) => act(() => jest.advanceTimersByTimeAsync(time));
+const getSearch = () =>
+  new URL(String(fetchMock.mock.lastCall?.[0])).searchParams;
+const getFlights = () =>
+  screen
+    .getAllByLabelText(/^Flight ZZ/)
+    .map((flight) => flight.props["aria-label"]);
+
+afterEach(() => jest.useRealTimers());
+
+test("searches only with two airports and keeps the form", async () => {
+  await renderRouter("./app");
+  await choose("From", "Oslo");
+  const button = screen.getByRole("button", { name: "Search flights" });
+  expect(button).toBeDisabled();
+  await choose("To", "Tromsø");
+  await fireEvent.press(screen.getByTestId("plus"));
+
+  fetchMock.mockImplementation(answer([createFlight({}), late]));
+  await fireEvent.press(button);
+  // A second tap opens nothing
+  await fireEvent.press(button);
+  expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
+  expect(Object.fromEntries(getSearch())).toMatchObject({
+    from: "OSL",
+    to: "TOS",
+    passengers: "2",
+  });
+  await wait(599);
+  expect(screen.queryByText(/^2 flights/)).toBeNull();
+  await wait(1);
+  expect(
+    screen.getByText("2 flights for 2 passengers. Prices are per passenger."),
+  ).toBeOnTheScreen();
+  expect(getFlights()).toEqual([
+    "Flight ZZ101. Departs 08:00 from Oslo. Arrives 09:55 in Tromsø. 1 h 55 min. €106",
+    "Flight ZZ103. Departs 23:30 from Oslo. Arrives 01:25 in Tromsø. +1 day. 1 h 55 min. €98.50. Only 1 seat left",
+  ]);
+
+  await testRouter.back("/");
+  expectRoute("Oslo (OSL)", "Tromsø (TOS)");
+  expect(screen.getByLabelText("Passengers")).toHaveAccessibilityValue({
+    text: "2",
+  });
+});
+
+test("sorts and refreshes without hiding the old list", async () => {
+  await search(answer([late, createFlight({})]));
+  await wait(600);
+  expect(screen.getByRole("radio", { name: "Lowest price" })).toBeChecked();
+
+  fetchMock.mockImplementation(answer([createFlight({}), late]));
+  await fireEvent.press(
+    screen.getByRole("radio", { name: "Earliest departure" }),
+  );
+  expect(getSearch().get("sort")).toBe("departure");
+  await wait(0);
+  expect(
+    screen.getByRole("radio", { name: "Earliest departure" }),
+  ).toBeChecked();
+  expect(getFlights()[0]).toMatch(/^Flight ZZ101/);
+
+  let finish = (_: Response) => {};
+  fetchMock.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  const list = () =>
+    screen.container.queryAll(({ type }) => type === "RCTRefreshControl")[0];
+  await fireEvent(list(), "refresh");
+  expect(getFlights()).toHaveLength(2);
+  expect(getSearch().get("sort")).toBe("departure");
+  await act(async () => finish(await answer([late])()));
+  await wait(0);
+  expect(getFlights()).toHaveLength(1);
+});
+
+test.each([
+  [
+    "without a connection",
+    () => Promise.reject(new Error("fetch failed")),
+    /^The app can't reach the server\. Check your internet connection/,
+  ],
+  [
+    "after an error of the API",
+    async () => new Response(null, { status: 500 }),
+    /^Something went wrong\. Please try again\.$/,
+  ],
+  [
+    "with a date from yesterday",
+    async () =>
+      Response.json(
+        { errors: { date: ["Choose a date in the next 330 days."] } },
+        {
+          status: 400,
+          headers: { "Content-Type": "application/problem+json" },
+        },
+      ),
+    /^Choose a date in the next 330 days\.$/,
+  ],
+])("says what is wrong %s and can try again", async (_, failure, message) => {
+  await search(failure);
+  await wait(600);
+  expect(screen.getByRole("alert")).toBeOnTheScreen();
+  expect(screen.getByText(message)).toBeOnTheScreen();
+
+  fetchMock.mockImplementation(answer([createFlight({})]));
+  await press("Try again");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(screen.getByText("Searching for flights…")).toBeOnTheScreen();
+  await wait(600);
+  expect(getFlights()).toHaveLength(1);
+});
+
+test("says when there are no flights", async () => {
+  const announce = jest.spyOn(
+    AccessibilityInfo,
+    "announceForAccessibilityWithOptions",
+  );
+  await search(answer([]));
+  await wait(600);
+  expect(screen.getByText("No flights found")).toBeOnTheScreen();
+  expect(announce).toHaveBeenLastCalledWith(
+    "No flights found. Try another date or route.",
+    { queue: true },
+  );
+  expect(screen.queryByRole("radiogroup")).toBeNull();
+});
+
+test.each([
+  [true, "stands still"],
+  [false, "takes off"],
+])("with reduced motion %s, the plane %s", async (isReduced) => {
+  jest
+    .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
+    .mockResolvedValue(isReduced);
+  await search(() => new Promise(() => {}));
+  const [plane] = screen.container.queryAll(({ type }) => type === "Image");
+  expect(StyleSheet.flatten(plane.props.style).transform === undefined).toBe(
+    isReduced,
+  );
+  await wait(1000);
+  expect(screen.getByText(/^Starting the server/)).toBeOnTheScreen();
 });

@@ -5,7 +5,7 @@ import {
   labelsHidden,
   tint,
 } from "@expo/ui/swift-ui/modifiers";
-import { colors } from "./theme";
+import { colors } from "../theme";
 
 export type DateFieldProps = {
   date: string;

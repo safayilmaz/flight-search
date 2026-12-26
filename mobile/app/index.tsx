@@ -1,4 +1,5 @@
-import { SymbolView, type SymbolViewProps } from "expo-symbols";
+import { router } from "expo-router";
+import type { SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import {
   AccessibilityInfo,
@@ -9,12 +10,12 @@ import {
 } from "react-native";
 import type { Airport } from "../../web/api/client";
 import { getDateInDays } from "../../web/api/format";
-import { AirportSheet } from "../airport-sheet";
-import { DateField } from "../date-field";
-import { Text } from "../text";
+import { AirportSheet } from "../components/airport-sheet";
+import { DateField } from "../components/date-field";
+import { PassengerField } from "../components/passenger-field";
+import { RoundButton, Row } from "../components/row";
+import { Text } from "../components/text";
 import { cardGradient, colors, fonts } from "../theme";
-
-const maxPassengers = 9;
 
 const getTitle = (airport?: Airport) =>
   airport && `${airport.city} (${airport.iataCode})`;
@@ -26,6 +27,7 @@ export default function SearchScreen() {
   const [passengers, setPassengers] = useState(1);
   const [isFrom, setIsFrom] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
+  const canSearch = from !== undefined && to !== undefined;
 
   function open(isFromField: boolean) {
     setIsFrom(isFromField);
@@ -52,6 +54,21 @@ export default function SearchScreen() {
     }
   }
 
+  function search() {
+    if (from && to) {
+      router.navigate({
+        pathname: "/flights",
+        params: {
+          title: `${from.city} to ${to.city}`,
+          from: from.iataCode,
+          to: to.iataCode,
+          date,
+          passengers,
+        },
+      });
+    }
+  }
+
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
@@ -71,39 +88,38 @@ export default function SearchScreen() {
             airport={to}
             onPress={() => open(false)}
           />
-          <Pressable
+          <RoundButton
             role="button"
             aria-label="Swap From and To"
+            icon={{ ios: "arrow.up.arrow.down", android: "swap_vert" }}
             onPress={swap}
-            style={({ pressed }) => [
-              styles.roundButton,
-              styles.swap,
-              pressed && styles.pressed,
-            ]}
-          >
-            <SymbolView
-              name={{ ios: "arrow.up.arrow.down", android: "swap_vert" }}
-              size={18}
-              tintColor={colors.accent}
-            />
-          </Pressable>
-        </View>
-        <View style={styles.row}>
-          <SymbolView
-            name={{ ios: "calendar", android: "calendar_month" }}
-            size={24}
-            tintColor={colors.muted}
+            style={styles.swap}
           />
-          <Text style={styles.wideLabel}>Date</Text>
+        </View>
+        <Row icon={{ ios: "calendar", android: "calendar_month" }} label="Date">
           <DateField
             date={date}
             min={getDateInDays(0)}
             max={getDateInDays(330)}
             onChange={setDate}
           />
-        </View>
+        </Row>
         <PassengerField count={passengers} onChange={setPassengers} />
       </View>
+      <Pressable
+        role="button"
+        disabled={!canSearch}
+        onPress={search}
+        style={({ pressed }) => [
+          styles.search,
+          pressed && styles.searchPressed,
+          !canSearch && styles.searchDisabled,
+        ]}
+      >
+        <Text style={[styles.searchText, !canSearch && styles.placeholder]}>
+          Search flights
+        </Text>
+      </Pressable>
       <AirportSheet
         title={isFrom ? "From" : "To"}
         isOpen={isOpen}
@@ -133,86 +149,14 @@ function AirportField({
       onPress={onPress}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <View style={styles.row}>
-        <SymbolView name={icon} size={24} tintColor={colors.muted} />
+      <Row icon={icon}>
         <View style={styles.airport}>
           <Text style={styles.label}>{label}</Text>
           <Text style={airport ? styles.bold : styles.placeholder}>
             {title}
           </Text>
         </View>
-      </View>
-    </Pressable>
-  );
-}
-
-function PassengerField({
-  count,
-  onChange,
-}: {
-  count: number;
-  onChange: (count: number) => void;
-}) {
-  const change = (step: number) =>
-    onChange(Math.min(Math.max(count + step, 1), maxPassengers));
-
-  return (
-    // One element for VoiceOver: swipe up or down to change the number
-    <View
-      style={[styles.row, styles.lastRow]}
-      accessible
-      accessibilityRole="adjustable"
-      accessibilityLabel="Passengers"
-      accessibilityValue={{ text: String(count) }}
-      accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
-      onAccessibilityAction={({ nativeEvent }) =>
-        change(nativeEvent.actionName === "increment" ? 1 : -1)
-      }
-    >
-      <SymbolView
-        name={{ ios: "person", android: "person" }}
-        size={24}
-        tintColor={colors.muted}
-      />
-      <Text style={styles.wideLabel}>Passengers</Text>
-      <View style={styles.stepper}>
-        <StepButton
-          icon="minus"
-          disabled={count === 1}
-          onPress={() => change(-1)}
-        />
-        <Text style={[styles.bold, styles.count]}>{count}</Text>
-        <StepButton
-          icon="plus"
-          disabled={count === maxPassengers}
-          onPress={() => change(1)}
-        />
-      </View>
-    </View>
-  );
-}
-
-function StepButton({
-  icon,
-  disabled,
-  onPress,
-}: {
-  icon: "minus" | "plus";
-  disabled: boolean;
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      testID={icon}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.roundButton, pressed && styles.pressed]}
-    >
-      <SymbolView
-        name={{ ios: icon, android: icon === "plus" ? "add" : "remove" }}
-        size={18}
-        tintColor={disabled ? colors.control : colors.accent}
-      />
+      </Row>
     </Pressable>
   );
 }
@@ -225,37 +169,28 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     experimental_backgroundImage: cardGradient,
   },
-  row: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignContent: "center",
-    alignItems: "center",
-    gap: 12,
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: colors.line,
-  },
-  lastRow: { borderBottomWidth: 0 },
   // The space on the right is for the swap button
   airport: { flexShrink: 1, gap: 2, marginRight: 56 },
   label: { color: colors.muted, fontSize: 15 },
-  wideLabel: { flexGrow: 1, color: colors.muted },
   bold: { fontFamily: fonts.bold },
   placeholder: { color: colors.passive },
-  roundButton: {
-    width: 44,
-    height: 44,
+  swap: { position: "absolute", top: "50%", right: 16, marginTop: -22 },
+  search: {
+    minHeight: 52,
     alignItems: "center",
     justifyContent: "center",
+    marginTop: 16,
+    paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: colors.control,
-    borderRadius: 22,
-    backgroundColor: colors.background,
+    borderColor: "transparent",
+    borderRadius: 12,
+    backgroundColor: colors.red,
   },
-  swap: { position: "absolute", top: "50%", right: 16, marginTop: -22 },
-  stepper: { flexDirection: "row", alignItems: "center", gap: 8 },
-  count: { minWidth: 28, textAlign: "center" },
+  searchPressed: { backgroundColor: colors.redPressed },
+  searchDisabled: {
+    borderColor: colors.control,
+    backgroundColor: "transparent",
+  },
+  searchText: { color: colors.onRed, fontFamily: fonts.bold },
   pressed: { opacity: 0.6 },
 });

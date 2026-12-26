@@ -4,13 +4,8 @@ import {
   type FlightSearch as Search,
   findCheapestDays,
 } from "../api/client";
-import {
-  type Trip,
-  addDays,
-  formatPrice,
-  getDirections,
-  getSearchAddress,
-} from "./flight-results";
+import { addDays, formatPrice } from "../api/format";
+import { type Trip, getDirections, getSearchAddress } from "./flight-results";
 import { PageLink } from "./navigation";
 
 // 31 days in one request, so most clicks need no new one
