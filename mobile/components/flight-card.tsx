@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import type { Flight } from "../../web/api/client";
 import { formatDuration, formatPrice, getSeatText } from "../../web/api/format";
 import { card, colors, fonts } from "../theme";
@@ -44,7 +44,11 @@ export function FlightCard({
         <View style={styles.duration}>
           <Text style={styles.small}>{duration}</Text>
         </View>
-        <Stop time={arrival} code={`${to.iataCode} ${nextDay}`.trim()} />
+        <Stop
+          time={arrival}
+          code={`${to.iataCode} ${nextDay}`.trim()}
+          style={styles.end}
+        />
       </View>
       <View style={styles.line}>
         <View style={styles.flight}>
@@ -93,9 +97,17 @@ export function FlightCard({
   );
 }
 
-function Stop({ time, code }: { time: string; code: string }) {
+function Stop({
+  time,
+  code,
+  style,
+}: {
+  time: string;
+  code: string;
+  style?: ViewStyle;
+}) {
   return (
-    <View>
+    <View style={style}>
       <Text style={styles.time}>{time}</Text>
       <Text style={styles.small}>{code}</Text>
     </View>

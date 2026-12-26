@@ -1,12 +1,14 @@
 import { router, useGlobalSearchParams } from "expo-router";
-import type { SymbolViewProps } from "expo-symbols";
+import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useState } from "react";
 import {
   AccessibilityInfo,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
+  useWindowDimensions,
 } from "react-native";
 import type { Airport } from "../../web/api/client";
 import {
@@ -16,10 +18,14 @@ import {
 } from "../../web/api/format";
 import { AirportSheet } from "../components/airport-sheet";
 import { DateField } from "../components/date-field";
+import { Landscape } from "../components/landscape";
 import { PassengerField } from "../components/passenger-field";
 import { RoundButton, Row } from "../components/row";
 import { Text } from "../components/text";
-import { button, card, colors, fonts } from "../theme";
+import { card, colors, fonts, smallCard } from "../theme";
+
+// The picture goes up behind the large title. Android has no large title
+const pictureTop = Platform.OS === "ios" ? -180 : -90;
 
 type Place = Pick<Airport, "iataCode" | "city">;
 
@@ -34,6 +40,7 @@ export default function SearchScreen() {
   const [isFrom, setIsFrom] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
   const { date: shownDate } = useGlobalSearchParams<{ date?: string }>();
+  const { fontScale } = useWindowDimensions();
   const canSearch = from !== undefined && to !== undefined;
 
   // Another day was chosen above the flights
@@ -84,6 +91,7 @@ export default function SearchScreen() {
       contentInsetAdjustmentBehavior="automatic"
       contentContainerStyle={styles.page}
     >
+      <Landscape top={pictureTop} />
       <View style={styles.card}>
         <View>
           <AirportField
@@ -134,22 +142,40 @@ export default function SearchScreen() {
         Try one of these searches
       </Text>
       <View style={styles.samples}>
-        {sampleSearches.map((sample) => (
-          <Pressable
-            key={sample.to.iataCode}
-            role="button"
-            onPress={() => {
-              setFrom(sample.from);
-              setTo(sample.to);
-              search(sample.from, sample.to, getSampleDate());
-            }}
-            style={({ pressed }) => [button, pressed && styles.pressed]}
-          >
-            <Text style={styles.sample}>
-              {sample.from.city} to {sample.to.city}
-            </Text>
-          </Pressable>
-        ))}
+        {sampleSearches.map(({ from, to }) => {
+          const title = `${from.city} to ${to.city}`;
+          return (
+            <Pressable
+              key={title}
+              role="button"
+              aria-label={title}
+              onPress={() => {
+                setFrom(from);
+                setTo(to);
+                search(from, to, getSampleDate());
+              }}
+              style={({ pressed }) => [
+                styles.sample,
+                // Large text needs the whole width
+                { flexBasis: fontScale > 1 ? "100%" : 0 },
+                pressed && styles.pressed,
+              ]}
+            >
+              <Text style={[styles.city, styles.muted]}>{from.city}</Text>
+              <View style={styles.route}>
+                <View style={styles.routeLine} />
+                <SymbolView
+                  name={{ ios: "airplane", android: "flight" }}
+                  size={16}
+                  tintColor={colors.accent}
+                  style={Platform.OS === "android" && styles.turned}
+                />
+                <View style={styles.routeLine} />
+              </View>
+              <Text style={[styles.city, styles.bold]}>{to.city}</Text>
+            </Pressable>
+          );
+        })}
       </View>
       <AirportSheet
         title={isFrom ? "From" : "To"}
@@ -193,7 +219,8 @@ function AirportField({
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 16, paddingBottom: 48 },
+  // The form starts below the bridge
+  page: { padding: 16, paddingTop: 290 + pictureTop, paddingBottom: 48 },
   card,
   // The space on the right is for the swap button
   airport: { flexShrink: 1, gap: 2, marginRight: 56 },
@@ -219,7 +246,24 @@ const styles = StyleSheet.create({
   },
   searchText: { color: colors.onRed, fontFamily: fonts.bold },
   samplesTitle: { marginTop: 32, fontFamily: fonts.bold, fontSize: 20 },
-  samples: { flexDirection: "row", flexWrap: "wrap", gap: 12, marginTop: 12 },
-  sample: { color: colors.accent },
+  samples: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
+  sample: { ...smallCard, flexGrow: 1, gap: 6, paddingVertical: 12 },
+  city: { fontSize: 14, textAlign: "center" },
+  muted: { color: colors.muted },
+  route: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "stretch",
+    gap: 8,
+    paddingHorizontal: 12,
+  },
+  routeLine: {
+    flexGrow: 1,
+    height: 1,
+    backgroundColor: colors.control,
+    opacity: 0.5,
+  },
+  // This plane looks up, the one of the iPhone to the right
+  turned: { transform: [{ rotate: "90deg" }] },
   pressed: { opacity: 0.6 },
 });

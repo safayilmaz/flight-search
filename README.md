@@ -1,6 +1,6 @@
 # Flight search demo
 
-A flight search for a made-up airline, with a Next.js website, a .NET API on AWS and an MCP server for AI apps. Try it at https://safa-flight-search.vercel.app.
+A flight search for a made-up airline, with a Next.js website, a React Native app, a .NET API on AWS and an MCP server for AI apps. Try it at https://safa-flight-search.vercel.app.
 
 ![The website with four flights from Oslo to Bergen on 8 January 2027 for 2 passengers](docs/site.webp)
 
@@ -11,7 +11,7 @@ A flight search for a made-up airline, with a Next.js website, a .NET API on AWS
 | `web` | The website | Next.js, React, TypeScript, Tailwind CSS |
 | `web/e2e` | Tests the website in a real browser | Playwright, axe |
 | `mobile` | The app for iPhone and Android, so far only tried on an iPhone | Expo, React Native, TypeScript |
-| `api/src/Flights.Api` | Finds airports and flights for the website and for AI apps | .NET 10, ASP.NET Core, EF Core, PostgreSQL, MCP |
+| `api/src/Flights.Api` | Finds airports and flights for the website, the mobile app and AI apps | .NET 10, ASP.NET Core, EF Core, PostgreSQL, MCP |
 | `api/src/Flights.Generator` | Creates the sample flights | .NET 10, EF Core |
 | `api/tests` | Tests the API and the sample flights | xUnit |
 | `infra` | Sets up AWS and the users of the live database | CloudFormation, SQL |
@@ -42,6 +42,20 @@ Or ask about a whole month: "Use the flight search demo: when is the cheapest da
 ![Claude names the cheapest flight from Oslo to Bergen and lists the three other flights](web/public/claude.webp)
 
 The website shows the same flights for the search in the picture.
+
+## Mobile app
+
+The app finds one-way flights with the same API as the website. You choose the airports, the date and the number of passengers. Then you see the cheapest price of seven days and the flights of one day, and a tap opens the details of a flight. The app and the website share the code for the API, dates and prices.
+
+<p>
+  <img src="web/public/mobile-search.webp" alt="The app with a search from Oslo to Helsinki on 2 January 2027 for 1 passenger" width="32%">
+  <img src="web/public/mobile-flights.webp" alt="The two flights of this search, below the lowest prices of the days around it" width="32%">
+  <img src="web/public/mobile-details.webp" alt="The flight at 08:00, with its airports, free seats and price" width="32%">
+</p>
+
+The pictures show a search from Oslo to Helsinki on 2 January 2027 for one passenger.
+
+The code is for iPhone and Android, but so far I have only tried the app on an iPhone. It is not in an app store. To start it, see [Start the mobile app](#4-start-the-mobile-app).
 
 ## Run it on your computer
 
@@ -111,8 +125,21 @@ npm run dev
 
 Then open http://localhost:3000. The file `.env.local` tells the website where the API is.
 
+### 4. Start the mobile app
+
+You need the [Expo Go](https://expo.dev/go) app on your phone and an Expo account. The app uses the live API, so it only needs Node.js and the code, not steps 1 to 3. Run this in the `mobile` folder:
+
+```
+cp .env.example .env.local
+npm install
+npx expo login
+npx expo start
+```
+
+Log in to Expo Go with the same account. The phone and the computer must be in the same network. Then scan the QR code in the terminal with the camera of the phone.
+
 ## Tests
 
 - `dotnet test` in the `api` folder. It needs the database user from step 1. The tests create their own databases and delete them at the end.
-- `npm test` in the `web` folder.
+- `npm test` in the `web` folder and in the `mobile` folder. The tests of the app run twice: as on an iPhone and as on Android.
 - `npm run test:e2e` in the `web` folder. It uses the website in a real browser and needs the sample flights. It builds and starts the website itself, so stop `npm run dev` first. Run `npx playwright install chromium` once before the first time.

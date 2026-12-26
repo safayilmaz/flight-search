@@ -9,7 +9,7 @@ const figtree = Figtree({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   description:
-    "A full-stack demo built with .NET, Next.js and AWS, with MCP support for AI assistants. All flights are sample data.",
+    "A full-stack demo built with .NET, Next.js, React Native and AWS, with MCP support for AI assistants. All flights are sample data.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

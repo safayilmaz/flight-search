@@ -1,5 +1,5 @@
-import { useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import type { Airport, Flight } from "../../web/api/client";
 import {
   demoText,
@@ -8,8 +8,9 @@ import {
   formatPrice,
   formatTimeZone,
 } from "../../web/api/format";
+import { Landscape } from "../components/landscape";
 import { Text } from "../components/text";
-import { card, colors, fonts } from "../theme";
+import { button, card, colors, fonts } from "../theme";
 
 export default function FlightScreen() {
   const params =
@@ -23,10 +24,11 @@ export default function FlightScreen() {
       contentContainerStyle={styles.page}
     >
       <View>
+        <Landscape />
         <Text role="heading" style={styles.title}>
           {flight.from.city} to {flight.to.city}
         </Text>
-        <Text style={styles.muted}>
+        <Text>
           Flight {flight.flightNumber}, {formatDuration(flight)}
         </Text>
       </View>
@@ -44,6 +46,31 @@ export default function FlightScreen() {
         )}
       </View>
       <Text style={styles.muted}>{demoText}</Text>
+    </ScrollView>
+  );
+}
+
+// All data comes from the address, so an error means a broken link
+export function ErrorBoundary() {
+  return (
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      contentContainerStyle={styles.page}
+    >
+      <View>
+        <Landscape />
+        <Text role="heading" style={styles.title}>
+          Flight not found
+        </Text>
+        <Text>This link is not complete or has a mistake.</Text>
+      </View>
+      <Pressable
+        role="button"
+        onPress={() => router.dismissTo("/")}
+        style={({ pressed }) => [button, pressed && styles.pressed]}
+      >
+        <Text style={styles.link}>Search for flights</Text>
+      </Pressable>
     </ScrollView>
   );
 }
@@ -90,6 +117,8 @@ function Fact({ label, value }: { label: string; value: string }) {
 const styles = StyleSheet.create({
   page: { gap: 16, padding: 16, paddingBottom: 48 },
   title: { fontFamily: fonts.bold, fontSize: 28 },
+  link: { color: colors.accent },
+  pressed: { opacity: 0.6 },
   muted: { color: colors.muted },
   small: { color: colors.muted, fontSize: 15 },
   card: { ...card, gap: 16, padding: 16 },

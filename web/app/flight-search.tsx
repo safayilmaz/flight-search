@@ -16,7 +16,7 @@ import {
   searchFlights,
 } from "../api/client";
 import { addDays, sampleSearches } from "../api/format";
-import { CheapestDays, useCheapestDays } from "./cheapest-days";
+import { CheapestDays, smallCardStyle, useCheapestDays } from "./cheapest-days";
 import { AirportFields, Field, controlProps, useAirports } from "./fields";
 import {
   Failure,
@@ -28,7 +28,6 @@ import {
   getSearchAddress,
   pageStyle,
   primaryStyle,
-  secondaryStyle,
 } from "./flight-results";
 import { Intro, wait } from "./intro";
 import { PageLink, openAddress, useAddress } from "./navigation";
@@ -197,8 +196,8 @@ export function FlightSearch({
             Flight search
           </h1>
           <p className="mt-3">
-            A full-stack demo built with .NET, Next.js and AWS, with MCP support
-            for AI assistants. All flights are sample data.
+            A full-stack demo built with .NET, Next.js, React Native and AWS,
+            with MCP support for AI assistants. All flights are sample data.
           </p>
         </div>
         <form
@@ -314,7 +313,7 @@ export function FlightSearch({
           {hasSamples && (
             <section className="mt-6">
               <h2 className="text-lg font-bold">Try one of these searches</h2>
-              <ul className="mt-3 flex flex-wrap gap-3">
+              <ul className="mt-3 flex max-w-124 flex-wrap gap-2 min-[54rem]:max-w-none">
                 {sampleSearches.map(({ from, to }) => {
                   const sample = {
                     from: from.iataCode,
@@ -322,13 +321,26 @@ export function FlightSearch({
                     date: sampleDate,
                   };
                   return (
-                    <li key={to.iataCode}>
+                    <li key={to.iataCode} className="grow basis-21">
                       <PageLink
                         address={getSearchAddress(sample)}
                         onOpen={() => startSearch(sample)}
-                        className={`${secondaryStyle} block`}
+                        className={`${smallCardStyle} block rounded-lg border py-3 text-center text-sm min-[54rem]:flex min-[54rem]:items-center min-[54rem]:px-4`}
                       >
-                        {`${from.city} to ${to.city}`}
+                        <span className="text-muted">{from.city}</span>{" "}
+                        <span className="sr-only">to</span>{" "}
+                        <span
+                          aria-hidden
+                          className="my-1.5 flex grow items-center gap-2 px-3 before:h-px before:grow before:bg-control/50 after:h-px after:grow after:bg-control/50"
+                        >
+                          <svg
+                            viewBox="0 0 32 32"
+                            className="size-4 fill-accent"
+                          >
+                            <path d="M29 16 20 18.5 12 29h-2l3-10.5-6-.5-3 3H3l1.5-5L3 11h1l3 3 6-.5L10 3h2l8 10.5z" />
+                          </svg>
+                        </span>
+                        <span className="font-bold">{to.city}</span>
                       </PageLink>
                     </li>
                   );

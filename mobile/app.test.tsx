@@ -4,11 +4,13 @@ import { renderRouter, testRouter } from "expo-router/testing-library";
 import {
   AccessibilityInfo,
   Appearance,
+  Dimensions,
   Platform,
   StyleSheet,
 } from "react-native";
 import type { Airport, Flight } from "../web/api/client";
 import SearchScreen from "./app/index";
+import { colors } from "./theme";
 
 const createAirport = (iataCode: string, city: string): Airport => ({
   iataCode,
@@ -357,7 +359,9 @@ test.each([
     .spyOn(AccessibilityInfo, "isReduceMotionEnabled")
     .mockResolvedValue(isReduced);
   await search(() => new Promise(() => {}));
-  const [plane] = screen.container.queryAll(({ type }) => type === "Image");
+  const [plane] = screen.container
+    .queryAll(({ type }) => type === "Image")
+    .slice(-1);
   expect(StyleSheet.flatten(plane.props.style).transform === undefined).toBe(
     isReduced,
   );
@@ -513,6 +517,22 @@ test("opens only flights with enough seats and shows the price for all", async (
   ).toBeOnTheScreen();
 });
 
+test.each([
+  ["without a flight", "/flight"],
+  ["with half a flight", '/flight?flight={"id":"ZZ101'],
+  ["without the airports", '/flight?flight={"id":"ZZ101"}'],
+])("says that a link %s is broken", async (_, initialUrl) => {
+  // React also logs the error
+  jest.spyOn(console, "error").mockImplementationOnce(() => {});
+  await renderRouter(`${__dirname}/app`, { initialUrl });
+  expect(
+    screen.getByRole("heading", { name: "Flight not found" }),
+  ).toBeOnTheScreen();
+
+  await press("Search for flights");
+  expectRoute("Choose an airport", "Choose an airport");
+});
+
 test("is dark on every phone and goes back with only an arrow", async () => {
   await search(answer([createFlight({})]));
   await wait(600);
@@ -536,6 +556,29 @@ test("is dark on every phone and goes back with only an arrow", async () => {
       largeTitle: true,
       backgroundColor: "transparent",
     });
+    // The second colour is for a page that has not moved
+    for (const header of headers.slice(1)) {
+      expect(header).toMatchObject({
+        translucent: true,
+        hideShadow: true,
+        backgroundColor: colors.background,
+        largeTitleBackgroundColor: "transparent",
+      });
+    }
+  }
+});
+
+test("shows the landscape on every screen, as wide as the phone", async () => {
+  await search(answer([createFlight({})]));
+  await wait(600);
+  await press(/^Flight ZZ101/);
+  const { width } = Dimensions.get("window");
+  const pictures = screen.container
+    .queryAll(({ type }) => type === "Image")
+    .map(({ props }) => StyleSheet.flatten(props.style));
+  expect(pictures).toHaveLength(3);
+  for (const picture of pictures) {
+    expect(picture).toMatchObject({ width, alignSelf: "center" });
   }
 });
 
