@@ -1,6 +1,6 @@
 # Flight search demo
 
-A flight search for a made-up airline, with a Next.js website, a React Native app, a .NET API on AWS and an MCP server for AI apps. Try it at https://safa-flight-search.vercel.app.
+Flight search for a made-up airline: website, mobile app and API. Built with .NET, Next.js, React Native and AWS, with MCP support. Try it at https://safa-flight-search.vercel.app.
 
 ![The website with four flights from Oslo to Bergen on 8 January 2027 for 2 passengers](docs/site.webp)
 
