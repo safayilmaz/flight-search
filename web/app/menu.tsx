@@ -18,13 +18,15 @@ export function Menu() {
   ];
 
   return (
-    <nav className="mx-auto flex w-full max-w-5xl gap-6 px-4">
+    <nav
+      className="mx-auto flex w-full max-w-5xl gap-6 px-4"
+      suppressHydrationWarning
+    >
       {links.map(({ address, title, isCurrent }) => (
         <PageLink
           key={address}
           address={address}
           aria-current={isCurrent ? "page" : undefined}
-          // As wide as its bold text, so the second link does not move
           className="press my-1.5 flex h-11 min-w-12 items-center decoration-red decoration-2 underline-offset-8 hover:underline aria-[current]:font-bold aria-[current]:underline"
         >
           {title}

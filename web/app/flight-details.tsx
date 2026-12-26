@@ -17,11 +17,12 @@ import {
   pageStyle,
   secondaryStyle,
 } from "./flight-results";
-import { FlightSearch, findSavedFlight } from "./flight-search";
+import { FlightSearch } from "./flight-search";
 import { HowItWorks } from "./how-it-works";
 import { wait } from "./intro";
 import { PageLink, openAddress, useAddress } from "./navigation";
 import { Loading, planeTime } from "./plane";
+import { findSavedFlight } from "./saved-answers";
 
 type Answer = { flight?: Flight; error?: unknown };
 
