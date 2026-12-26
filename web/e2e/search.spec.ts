@@ -443,6 +443,28 @@ test("has the same space on both sides at every width", async ({ page }) => {
   }
 });
 
+test("shows every step next to its box in the diagram", async ({ page }) => {
+  await page.goto("/how-it-works");
+  const getMiddle = (part: Locator) =>
+    part.evaluate((element) => {
+      const { top, height } = element.getBoundingClientRect();
+      return top + height / 2;
+    });
+
+  for (const width of [768, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    // The three boxes at the top share the first frame
+    for (const [step, box] of [0, 4, 5, 6].entries()) {
+      const number = page.locator("svg + ol > li > span").nth(step);
+      const frame = page.locator("svg:has(+ ol) rect").nth(box);
+      expect(
+        await getMiddle(number),
+        `step ${step + 1} at ${width} px`,
+      ).toBeCloseTo(await getMiddle(frame), 0);
+    }
+  }
+});
+
 test("does not move sideways on a page without scrolling", async ({ page }) => {
   // The list is higher than this window, the details are not
   await page.setViewportSize({ width: 1280, height: 950 });

@@ -2,18 +2,34 @@ import { useState } from "react";
 import { pageStyle, primaryStyle } from "./flight-results";
 
 const steps = [
-  ["You search", "On the website, or by asking an AI app."],
-  ["The API checks it", "Both use the same code and rules."],
+  ["You search", "On the website, in the app, or by asking an AI app."],
+  ["The API checks it", "All three use the same code and rules."],
   ["The database answers", "The API can only read the flights."],
   ["Every night", "A program updates the prices and seats."],
 ];
 
 const stack = {
-  Frontend: ["Next.js", "React", "TypeScript", "Tailwind CSS"],
-  Backend: [".NET", "C#", "EF Core", "PostgreSQL", "MCP"],
-  Cloud: ["AWS Lambda", "CloudFormation", "Vercel", "Supabase"],
-  "Tests and CI": ["xUnit", "Vitest", "Playwright", "axe", "GitHub Actions"],
+  Frontend: "Next.js, React, TypeScript, Tailwind CSS",
+  Mobile: "React Native, Expo, TypeScript",
+  Backend: ".NET, C#, EF Core, PostgreSQL, MCP",
+  Cloud: "AWS Lambda, CloudFormation, Vercel, Supabase",
+  "Tests and CI": "xUnit, Vitest, Jest, Playwright, axe, GitHub Actions",
 };
+
+const appPictures = [
+  [
+    "/mobile-search.webp",
+    "The app with a search from Oslo to Helsinki on 2 January 2027 for 1 passenger",
+  ],
+  [
+    "/mobile-flights.webp",
+    "The two flights of this search, below the lowest prices of the days around it",
+  ],
+  [
+    "/mobile-details.webp",
+    "The flight at 08:00, with its airports, free seats and price",
+  ],
+];
 
 export function HowItWorks() {
   const tryOut = [
@@ -47,20 +63,23 @@ export function HowItWorks() {
           How it works
         </h1>
         <p className="mt-3">
-          I built one API for two kinds of users: people on the website and AI
-          apps.
+          I built one API for the website, the mobile app and AI apps.
         </p>
       </div>
 
-      <div className="grid items-center justify-items-center gap-10 md:grid-cols-[380px_1fr] md:gap-20">
+      <div className="grid items-center justify-items-center gap-10 md:grid-cols-[400px_1fr] md:gap-20">
         <p className="sr-only">
-          The website and AI apps ask the API, which reads the flights from the
-          database. Every night, a program updates them.
+          The website, the mobile app and AI apps ask the API, which reads the
+          flights from the database. Every night, a program updates them.
         </p>
         <Diagram />
-        <ol className="grid w-full gap-7">
+        {/* The rows are as high as the boxes and the gaps in the diagram */}
+        <ol className="grid w-full gap-7 md:grid-rows-[132fr_61fr_88fr_64fr_80fr_54fr_82fr] md:gap-0 md:self-stretch">
           {steps.map(([title, text], index) => (
-            <li key={title} className="flex items-center gap-4">
+            <li
+              key={title}
+              className="flex items-center gap-4 md:nth-2:row-start-3 md:nth-3:row-start-5 md:nth-4:row-start-7"
+            >
               <span
                 aria-hidden
                 className="grid size-11 flex-none place-items-center rounded-full border border-red text-accent tabular-nums"
@@ -78,11 +97,12 @@ export function HowItWorks() {
 
       <section className="mt-16">
         <h2 className="text-2xl font-bold tracking-tight">
-          Two ways to search, one API
+          Search with an AI app
         </h2>
         <p className="mt-3">
           MCP is an open standard that lets AI apps use other programs. My API
-          supports it, so AI apps find the same flights as the website.
+          supports it, so AI apps find the same flights as the website and the
+          mobile app.
         </p>
         <div className="mt-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
           {/* next/image writes inline styles, and our Content Security Policy blocks them */}
@@ -120,24 +140,40 @@ export function HowItWorks() {
       </section>
 
       <section className="mt-16">
-        <h2 className="text-2xl font-bold tracking-tight">Tech stack</h2>
-        <ul className="mt-6 grid auto-rows-fr gap-4 md:grid-cols-2">
-          {Object.entries(stack).map(([title, tools]) => (
-            <li key={title} className="card p-4 sm:p-6">
-              <h3 className="text-lg font-bold">{title}</h3>
-              <ul className="mt-4 flex flex-wrap gap-1.5">
-                {tools.map((tool) => (
-                  <li
-                    key={tool}
-                    className="rounded-lg border border-line px-2.5 py-1.5"
-                  >
-                    {tool}
-                  </li>
-                ))}
-              </ul>
+        <h2 className="text-2xl font-bold tracking-tight">The mobile app</h2>
+        <p className="mt-3 max-w-2xl">
+          The app finds one-way flights with the same API. It is one React
+          Native project for iPhone and Android, and it uses the same code as
+          the website for the API, dates and prices. I tested it on an iPhone,
+          and it is not in an app store.
+        </p>
+        <ul className="mt-6 grid grid-cols-3 gap-3 sm:gap-6">
+          {appPictures.map(([src, alt]) => (
+            <li key={src}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={src}
+                alt={alt}
+                width="720"
+                height="1519"
+                loading="lazy"
+                className="w-full"
+              />
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mt-16">
+        <h2 className="text-2xl font-bold tracking-tight">Tech stack</h2>
+        <dl className="mt-3 divide-y divide-line">
+          {Object.entries(stack).map(([title, tools]) => (
+            <div key={title} className="py-3 sm:flex">
+              <dt className="flex-none font-bold sm:w-40">{title}</dt>
+              <dd className="text-muted">{tools}</dd>
+            </div>
+          ))}
+        </dl>
         <p className="mt-6">
           The API runs on AWS Lambda, only when someone uses it. The setup is in
           two CloudFormation files in the repository.
@@ -157,7 +193,14 @@ export function HowItWorks() {
             More than 20 tests use the website in a real browser, also on a
             phone screen and with only a keyboard.
           </li>
-          <li>An accessibility scan with axe checks the pages.</li>
+          <li>More than 60 tests check the code of the website.</li>
+          <li>
+            More than 20 tests check the mobile app, each one for iPhone and for
+            Android.
+          </li>
+          <li>
+            An accessibility scan with axe checks the pages of the website.
+          </li>
           <li>
             The code is checked for style and type errors, and for passwords
             left in it by mistake. The packages are checked for serious known
@@ -236,28 +279,44 @@ function CopyBox({
   );
 }
 
-// Same path as in globals.css
-const route = "M83 54v60a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v222";
+// Same paths as in globals.css
+const routes = {
+  route: "M55 54v68a14 14 0 0 0 14 14h89a14 14 0 0 1 14 14v214",
+  "straight-route": "M172 54v310",
+};
 
 const dashes = Array.from({ length: 15 }, (_, index) => index);
 
 function Diagram() {
   return (
-    <svg aria-hidden viewBox="0 0 344 540" className="w-full max-w-[380px]">
+    <svg aria-hidden viewBox="-10 -21 364 561" className="w-full max-w-[400px]">
+      <g transform="translate(-9 -20)">
+        <rect
+          width="362"
+          height="130"
+          rx="14"
+          className="fill-none stroke-muted/35"
+        />
+        <Step number={1} />
+      </g>
       <g className="fill-none stroke-muted" strokeWidth="1.5">
-        <path d="M83 85v29a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v30M261 85v29a14 14 0 0 1-14 14h-61a14 14 0 0 0-14 14M172 260v64" />
+        <path d="M55 101v21a14 14 0 0 0 14 14h89a14 14 0 0 1 14 14v22M289 101v21a14 14 0 0 1-14 14h-89a14 14 0 0 0-14 14M172 101v71M172 260v64" />
         <path d="M172 458v-46" strokeDasharray="5 4" />
         <path d="m166 418 6-9 6 9" />
       </g>
-      <Flight />
+      <Flight on="route" />
       <g transform="translate(344) scale(-1 1)">
-        <Flight delay="motion-safe:[animation-delay:1s]" />
+        <Flight on="route" delay="motion-safe:[animation-delay:1s]" />
       </g>
-      <Box at={[1, 1, 164, 84]} step={1} title="Website">
-        Next.js on Vercel
+      <Flight on="straight-route" delay="motion-safe:[animation-delay:2.5s]" />
+      <Box at={[1, 17, 108, 84]} title="Website">
+        {["Next.js", "on Vercel"]}
       </Box>
-      <Box at={[179, 1, 164, 84]} step={1} title="AI apps">
-        like Claude, through MCP
+      <Box at={[118, 17, 108, 84]} title="Mobile app">
+        {["React Native", "with Expo"]}
+      </Box>
+      <Box at={[235, 17, 108, 84]} title="AI apps">
+        {["like Claude,", "through MCP"]}
       </Box>
       <Box
         at={[41, 172, 262, 88]}
@@ -282,6 +341,17 @@ function Diagram() {
   );
 }
 
+function Step({ number }: { number: number }) {
+  return (
+    <g textAnchor="middle">
+      <circle cx="18" cy="18" r="9.5" className="fill-card stroke-control" />
+      <text x="18" y="22" className="fill-accent text-[11px] tabular-nums">
+        {number}
+      </text>
+    </g>
+  );
+}
+
 function Box({
   at: [x, y, width, height],
   step,
@@ -290,11 +360,14 @@ function Box({
   children,
 }: {
   at: number[];
-  step: number;
+  step?: number;
   title: string;
   className?: string;
-  children: string;
+  children: string | string[];
 }) {
+  const lines = [children].flat();
+  const middle = height / 2 - (lines.length - 1) * 8.5;
+
   return (
     <g transform={`translate(${x} ${y})`} textAnchor="middle">
       <rect
@@ -303,29 +376,35 @@ function Box({
         rx="8"
         className={`fill-card ${className}`}
       />
-      <circle cx="18" cy="18" r="9.5" className="fill-none stroke-control" />
-      <text x="18" y="22" className="fill-accent text-[11px] tabular-nums">
-        {step}
-      </text>
+      {step && <Step number={step} />}
       <text
         x={width / 2}
-        y={height / 2 - 5}
+        y={middle - 5}
         className="fill-foreground text-[17px] font-bold"
       >
         {title}
       </text>
-      <text
-        x={width / 2}
-        y={height / 2 + 17}
-        className="fill-muted text-[13px]"
-      >
-        {children}
-      </text>
+      {lines.map((line, index) => (
+        <text
+          key={line}
+          x={width / 2}
+          y={middle + 17 + index * 17}
+          className="fill-muted text-[13px]"
+        >
+          {line}
+        </text>
+      ))}
     </g>
   );
 }
 
-function Flight({ delay = "" }: { delay?: string }) {
+function Flight({
+  on,
+  delay = "",
+}: {
+  on: keyof typeof routes;
+  delay?: string;
+}) {
   const motion = `motion-safe:animate-flight ${delay}`;
   return (
     <>
@@ -335,7 +414,7 @@ function Flight({ delay = "" }: { delay?: string }) {
         {dashes.map((index) => (
           <path
             key={index}
-            d={route}
+            d={routes[on]}
             pathLength="100"
             strokeDasharray={`0 ${index * 2} 2 200`}
             strokeWidth={5 - index * 0.19}
@@ -343,7 +422,7 @@ function Flight({ delay = "" }: { delay?: string }) {
           />
         ))}
       </g>
-      <g className={`route ${motion}`}>
+      <g className={`${on} ${motion}`}>
         <PlaneFromAbove />
       </g>
     </>

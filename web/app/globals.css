@@ -243,9 +243,14 @@
   background: linear-gradient(#050a14, #0b1626 30%, #14263c 48%);
 }
 
-/* Same path as in how-it-works.tsx */
+/* Same paths as in how-it-works.tsx */
 @utility route {
-  offset-path: path("M83 54v60a14 14 0 0 0 14 14h61a14 14 0 0 1 14 14v222");
+  offset-path: path("M55 54v68a14 14 0 0 0 14 14h89a14 14 0 0 1 14 14v214");
+  offset-distance: 26%;
+}
+
+@utility straight-route {
+  offset-path: path("M172 54v310");
   offset-distance: 26%;
 }
 
