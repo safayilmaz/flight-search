@@ -1,10 +1,8 @@
-import { Stack, useLocalSearchParams } from "expo-router";
+import { Stack, router, useLocalSearchParams } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import {
   AccessibilityInfo,
-  Animated,
-  Easing,
   FlatList,
   Pressable,
   StyleSheet,
@@ -17,14 +15,18 @@ import {
   searchFlights,
 } from "../../web/api/client";
 import { formatDay, getErrorText, sorts } from "../../web/api/format";
+import { CheapestDays } from "../components/cheapest-days";
 import { FlightCard } from "../components/flight-card";
+import { Loading } from "../components/plane";
 import { ErrorText, Text } from "../components/text";
 import { colors, fonts } from "../theme";
 
 // The first search shows the plane, sorting and refreshing keep the old list
 type SearchRequest = {
   kind: "search" | "sort" | "refresh";
+  date: string;
   sort?: FlightSearch["sort"];
+  refreshes: number;
 };
 type Result = { page?: FlightPage; error?: unknown };
 
@@ -32,17 +34,23 @@ type Result = { page?: FlightPage; error?: unknown };
 const planeTime = 600;
 
 export default function FlightsScreen() {
-  const { title, from, to, date, ...params } =
+  const { title, from, to, ...params } =
     useLocalSearchParams<
       Record<"title" | "from" | "to" | "date" | "passengers", string>
     >();
   const passengers = Number(params.passengers);
-  const [request, setRequest] = useState<SearchRequest>({ kind: "search" });
+  const [request, setRequest] = useState<SearchRequest>({
+    kind: "search",
+    date: params.date,
+    refreshes: 0,
+  });
+  const { date, sort } = request;
   const [answer, setAnswer] = useState<Result & { request: SearchRequest }>();
 
   const isWaiting = answer?.request !== request;
-  const isSearching = !answer || (isWaiting && request.kind === "search");
-  const page = isSearching ? undefined : answer.page;
+  const isSearching =
+    isWaiting && (request.kind === "search" || answer?.request.date !== date);
+  const page = isSearching ? undefined : answer?.page;
 
   useEffect(() => {
     const controller = new AbortController();
@@ -50,7 +58,7 @@ export default function FlightsScreen() {
       setTimeout(resolve, request.kind === "search" ? planeTime : 0),
     );
     searchFlights(
-      { from, to, date, passengers, sort: request.sort },
+      { from, to, passengers, date: request.date, sort: request.sort },
       controller.signal,
     )
       .then(
@@ -70,7 +78,13 @@ export default function FlightsScreen() {
         }
       });
     return () => controller.abort();
-  }, [from, to, date, passengers, request]);
+  }, [from, to, passengers, request]);
+
+  function chooseDay(date: string) {
+    setRequest({ ...request, kind: "search", date });
+    // The form reads its date from here
+    router.setParams({ date });
+  }
 
   return (
     <>
@@ -81,7 +95,13 @@ export default function FlightsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.page}
         refreshing={isWaiting && request.kind === "refresh"}
-        onRefresh={() => setRequest({ ...request, kind: "refresh" })}
+        onRefresh={() =>
+          setRequest({
+            ...request,
+            kind: "refresh",
+            refreshes: request.refreshes + 1,
+          })
+        }
         renderItem={({ item }) => (
           <FlightCard
             flight={item}
@@ -91,6 +111,14 @@ export default function FlightsScreen() {
         )}
         ListHeaderComponent={
           <View style={styles.header}>
+            <CheapestDays
+              from={from}
+              to={to}
+              date={date}
+              passengers={passengers}
+              refreshes={request.refreshes}
+              onChoose={chooseDay}
+            />
             <Text role="heading" style={styles.day}>
               {formatDay(date)}
             </Text>
@@ -99,8 +127,10 @@ export default function FlightsScreen() {
             )}
             {page && page.totalCount > 1 && (
               <SortButtons
-                sort={request.sort}
-                onChange={(sort) => setRequest({ kind: "sort", sort })}
+                sort={sort}
+                onChange={(sort) =>
+                  setRequest({ ...request, kind: "sort", sort })
+                }
               />
             )}
           </View>
@@ -204,72 +234,6 @@ function SortButtons({
   );
 }
 
-// The same curves as on the website
-const steps = Array.from({ length: 23 }, (_, index) => index / 22);
-const run = Easing.bezier(0.45, 0, 0.8, 0.6);
-const climb = (part: number) => Easing.in(Easing.ease)(Math.max(part, 0));
-const tilt = (part: number) =>
-  Easing.inOut(Easing.ease)(Math.min(Math.max(part, 0), 1));
-
-function Loading() {
-  const [isSlow, setIsSlow] = useState(false);
-  const [time] = useState(() => new Animated.Value(0));
-  const [isCalm, setIsCalm] = useState<boolean>();
-
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setIsCalm);
-    const timer = setTimeout(() => setIsSlow(true), 1000);
-    const takeOff = Animated.loop(
-      Animated.timing(time, {
-        toValue: 1,
-        duration: 2200,
-        easing: Easing.linear,
-        useNativeDriver: true,
-      }),
-    );
-    takeOff.start();
-    return () => {
-      clearTimeout(timer);
-      takeOff.stop();
-    };
-  }, [time]);
-
-  // The phone knows only straight lines between the steps
-  const move = <Value extends number | string>(
-    getValue: (step: number) => Value,
-  ) =>
-    time.interpolate({ inputRange: steps, outputRange: steps.map(getValue) });
-  const takeOffStyle = {
-    opacity: time.interpolate({
-      inputRange: [0, 0.1, 0.85, 1],
-      outputRange: [0, 1, 1, 0],
-    }),
-    transform: [
-      { translateX: move((step) => -120 + 310 * run(step)) },
-      { translateY: move((step) => -44 * climb((step - 0.55) / 0.45)) },
-      { rotate: move((step) => `${-12 * tilt((step - 0.45) / 0.25)}deg`) },
-    ],
-  };
-
-  return (
-    <>
-      <View style={styles.runway}>
-        {isCalm !== undefined && (
-          <Animated.Image
-            source={require("../components/plane.png")}
-            style={[styles.plane, !isCalm && takeOffStyle]}
-          />
-        )}
-      </View>
-      <Text style={styles.muted}>
-        {isSlow
-          ? "Starting the server, please wait…"
-          : "Searching for flights…"}
-      </Text>
-    </>
-  );
-}
-
 const styles = StyleSheet.create({
   page: { gap: 12, padding: 16, paddingBottom: 48 },
   header: { gap: 4 },
@@ -293,15 +257,4 @@ const styles = StyleSheet.create({
   message: { alignItems: "center", gap: 12, paddingVertical: 48 },
   messageTitle: { fontFamily: fonts.bold, fontSize: 20 },
   link: { color: colors.accent },
-  runway: {
-    width: 320,
-    maxWidth: "100%",
-    height: 80,
-    alignItems: "center",
-    justifyContent: "flex-end",
-    borderBottomWidth: 1,
-    borderColor: colors.control,
-  },
-  // The wheels are at 46, 36
-  plane: { width: 96, height: 36, transformOrigin: [46, 36, 0] },
 });

@@ -1,20 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  type DayPrice,
-  type FlightSearch as Search,
-  findCheapestDays,
-} from "../api/client";
-import { addDays, formatPrice } from "../api/format";
+  type Period,
+  getWeek,
+  isCovered,
+  loadPeriod,
+} from "../api/cheapest-days";
+import type { DayPrice, FlightSearch as Search } from "../api/client";
+import { formatPart, formatPrice } from "../api/format";
 import { type Trip, getDirections, getSearchAddress } from "./flight-results";
 import { PageLink } from "./navigation";
-
-// 31 days in one request, so most clicks need no new one
-const daysAround = 15;
-// Asks early, so the next click already has its prices
-const minDaysAround = 6;
-
-// The API can send fewer days than we asked for, so the dates are saved too
-type Period = { startDate: string; endDate: string; days: DayPrice[] };
 
 let savedPeriods: Record<string, Period | undefined> = {};
 
@@ -28,7 +22,7 @@ export function useCheapestDays(search: Trip | null) {
   const isMissing =
     search !== null &&
     getDirections(search).some(
-      (direction) => !isCovered(direction, periods[getRoute(direction)]),
+      (direction) => !isCovered(direction.date, periods[getRoute(direction)]),
     );
 
   useEffect(() => {
@@ -38,27 +32,14 @@ export function useCheapestDays(search: Trip | null) {
 
     const controller = new AbortController();
     for (const direction of getDirections(search)) {
-      const { date, ...route } = direction;
       const old = savedPeriods[getRoute(direction)];
-      if (isCovered(direction, old)) {
-        continue;
-      }
-
-      const startDate = addDays(date, -daysAround);
-      const endDate = addDays(date, daysAround);
-      const { from, to, passengers } = route;
-      findCheapestDays(
-        { from, to, startDate, endDate, passengers },
-        controller.signal,
-      )
-        .then(({ days }) => days)
-        // The site works without prices, so no error message
-        .catch(() => old?.days ?? [])
-        .then((days) => {
+      if (!isCovered(direction.date, old)) {
+        loadPeriod(direction, old, controller.signal).then((period) => {
           if (!controller.signal.aborted) {
-            setPeriods(save(direction, { startDate, endDate, days }));
+            setPeriods(save(direction, period));
           }
         });
+      }
     }
     return () => controller.abort();
   }, [search, isMissing]);
@@ -71,14 +52,6 @@ export function useCheapestDays(search: Trip | null) {
 
 function getRoute({ from, to, passengers }: Search) {
   return `${from}-${to}-${passengers}`;
-}
-
-function isCovered({ date }: Search, period?: Period) {
-  return (
-    period !== undefined &&
-    addDays(date, -minDaysAround) >= period.startDate &&
-    addDays(date, minDaysAround) <= period.endDate
-  );
 }
 
 const dayStyle =
@@ -103,15 +76,8 @@ export function CheapestDays({
   );
   const { date, returnDate = "" } = search;
   const chosen = isReturn ? returnDate : date;
-  const allDays = days ?? [];
-  const position = allDays.findIndex((day) => day.date === chosen);
-  const start = Math.max(0, Math.min(position - 3, allDays.length - 7));
-  const week = position < 0 ? [] : allDays.slice(start, start + 7);
+  const week = getWeek(days ?? [], chosen);
   const firstDate = week[0]?.date;
-
-  const prices = week.flatMap(({ price }) => price ?? []);
-  const lowest = Math.min(...prices);
-  const hasCheapest = prices.some((price) => price > lowest);
 
   useLayoutEffect(() => {
     const old = pressed.current;
@@ -201,7 +167,7 @@ export function CheapestDays({
                 <span className="text-base font-bold">{formatPrice(day)}</span>
               )}
               <span className="h-4 text-[0.6875rem] text-cheapest min-[30rem]:text-xs">
-                {hasCheapest && day.price === lowest && "Cheapest"}
+                {day.isCheapest && "Cheapest"}
               </span>
             </>
           );
@@ -234,11 +200,4 @@ export function CheapestDays({
       </div>
     </div>
   );
-}
-
-function formatPart(date: string, part: Intl.DateTimeFormatOptions) {
-  return new Date(date).toLocaleDateString("en-GB", {
-    ...part,
-    timeZone: "UTC",
-  });
 }
