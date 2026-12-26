@@ -517,6 +517,22 @@ test("opens only flights with enough seats and shows the price for all", async (
   ).toBeOnTheScreen();
 });
 
+test.each([
+  ["without a flight", "/flight"],
+  ["with half a flight", '/flight?flight={"id":"ZZ101'],
+  ["without the airports", '/flight?flight={"id":"ZZ101"}'],
+])("says that a link %s is broken", async (_, initialUrl) => {
+  // React also logs the error
+  jest.spyOn(console, "error").mockImplementationOnce(() => {});
+  await renderRouter(`${__dirname}/app`, { initialUrl });
+  expect(
+    screen.getByRole("heading", { name: "Flight not found" }),
+  ).toBeOnTheScreen();
+
+  await press("Search for flights");
+  expectRoute("Choose an airport", "Choose an airport");
+});
+
 test("is dark on every phone and goes back with only an arrow", async () => {
   await search(answer([createFlight({})]));
   await wait(600);
