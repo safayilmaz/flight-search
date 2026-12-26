@@ -1,3 +1,5 @@
+import type { ViewStyle } from "react-native";
+
 export const colors = {
   background: "#0B0B0C",
   foreground: "#F5F5F7",
@@ -15,5 +17,12 @@ export const colors = {
 
 export const cardGradient =
   "linear-gradient(135deg, #151315, #1C1719, #26191C)";
+
+export const card: ViewStyle = {
+  borderWidth: 1,
+  borderColor: colors.line,
+  borderRadius: 12,
+  experimental_backgroundImage: cardGradient,
+};
 
 export const fonts = { regular: "Figtree", bold: "Figtree-Bold" };

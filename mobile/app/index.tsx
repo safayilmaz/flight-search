@@ -15,7 +15,7 @@ import { DateField } from "../components/date-field";
 import { PassengerField } from "../components/passenger-field";
 import { RoundButton, Row } from "../components/row";
 import { Text } from "../components/text";
-import { cardGradient, colors, fonts } from "../theme";
+import { card, colors, fonts } from "../theme";
 
 const getTitle = (airport?: Airport) =>
   airport && `${airport.city} (${airport.iataCode})`;
@@ -169,12 +169,7 @@ function AirportField({
 
 const styles = StyleSheet.create({
   page: { padding: 16, paddingBottom: 48 },
-  card: {
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
-    experimental_backgroundImage: cardGradient,
-  },
+  card,
   // The space on the right is for the swap button
   airport: { flexShrink: 1, gap: 2, marginRight: 56 },
   label: { color: colors.muted, fontSize: 15 },

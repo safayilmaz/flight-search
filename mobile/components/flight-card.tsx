@@ -1,7 +1,9 @@
-import { StyleSheet, View } from "react-native";
+import { router } from "expo-router";
+import { SymbolView } from "expo-symbols";
+import { Pressable, StyleSheet, View } from "react-native";
 import type { Flight } from "../../web/api/client";
 import { formatDuration, formatPrice, getSeatText } from "../../web/api/format";
-import { cardGradient, colors, fonts } from "../theme";
+import { card, colors, fonts } from "../theme";
 import { Text } from "./text";
 
 export function FlightCard({
@@ -22,22 +24,21 @@ export function FlightCard({
   const price = formatPrice(flight);
   const seatText = getSeatText(flight, passengers);
 
-  return (
-    <View
-      accessible
-      aria-label={[
-        `Flight ${flightNumber}`,
-        `Departs ${departure} from ${from.city}`,
-        `Arrives ${arrival} in ${to.city}`,
-        nextDay,
-        duration,
-        price,
-        seatText,
-      ]
-        .filter(Boolean)
-        .join(". ")}
-      style={[styles.card, isPale && styles.pale]}
-    >
+  const label = [
+    `Flight ${flightNumber}`,
+    `Departs ${departure} from ${from.city}`,
+    `Arrives ${arrival} in ${to.city}`,
+    nextDay,
+    duration,
+    price,
+    seatText,
+  ]
+    .filter(Boolean)
+    .join(". ");
+  const cardStyle = [styles.card, isPale && styles.pale];
+
+  const content = (
+    <>
       <View style={styles.line}>
         <Stop time={departure} code={from.iataCode} />
         <View style={styles.duration}>
@@ -46,7 +47,16 @@ export function FlightCard({
         <Stop time={arrival} code={`${to.iataCode} ${nextDay}`.trim()} />
       </View>
       <View style={styles.line}>
-        <Text style={styles.small}>Flight {flightNumber}</Text>
+        <View style={styles.flight}>
+          <Text style={styles.small}>Flight {flightNumber}</Text>
+          {seatText === "" && (
+            <SymbolView
+              name={{ ios: "chevron.right", android: "chevron_right" }}
+              size={14}
+              tintColor={colors.muted}
+            />
+          )}
+        </View>
         <View style={styles.end}>
           <Text style={[styles.price, seatText !== "" && styles.mutedPrice]}>
             {price}
@@ -54,7 +64,32 @@ export function FlightCard({
           {seatText !== "" && <Text style={styles.seats}>{seatText}</Text>}
         </View>
       </View>
-    </View>
+    </>
+  );
+
+  // Without enough seats there is nothing to open, like on the website
+  if (seatText) {
+    return (
+      <View accessible aria-label={label} style={cardStyle}>
+        {content}
+      </View>
+    );
+  }
+
+  return (
+    <Pressable
+      role="button"
+      aria-label={label}
+      onPress={() =>
+        router.navigate({
+          pathname: "/flight",
+          params: { flight: JSON.stringify(flight), passengers },
+        })
+      }
+      style={({ pressed }) => [cardStyle, pressed && styles.pressed]}
+    >
+      {content}
+    </Pressable>
   );
 }
 
@@ -68,15 +103,9 @@ function Stop({ time, code }: { time: string; code: string }) {
 }
 
 const styles = StyleSheet.create({
-  card: {
-    gap: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.line,
-    borderRadius: 12,
-    experimental_backgroundImage: cardGradient,
-  },
+  card: { ...card, gap: 16, padding: 16 },
   pale: { opacity: 0.65 },
+  pressed: { opacity: 0.6 },
   line: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -93,6 +122,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderColor: colors.line,
   },
+  flight: { flexDirection: "row", alignItems: "center", gap: 6 },
   end: { alignItems: "flex-end", marginLeft: "auto" },
   price: {
     fontFamily: fonts.bold,

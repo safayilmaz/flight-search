@@ -56,6 +56,14 @@ export function formatDay(time: string) {
   });
 }
 
+export function formatTimeZone(time: string, { timeZone }: Airport) {
+  const name = new Date(time)
+    .toLocaleDateString("en-GB", { timeZone, timeZoneName: "long" })
+    // Not formatToParts, the iPhone app cuts the name into words
+    .replace(/^[\d/, ]+/, "");
+  return `${name}, UTC${time.slice(19)}`;
+}
+
 export function formatPart(date: string, part: Intl.DateTimeFormatOptions) {
   return new Date(date).toLocaleDateString("en-GB", {
     ...part,
@@ -111,3 +119,5 @@ export function getErrorText(error: unknown) {
     ? "You sent many requests in a short time. Wait a minute and try again."
     : "Something went wrong. Please try again.";
 }
+
+export const demoText = "This is a demo, so you can't book this flight.";
