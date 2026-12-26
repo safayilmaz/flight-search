@@ -15,13 +15,22 @@ export const colors = {
   cheapest: "#7FD6A8",
 };
 
-export const cardGradient =
-  "linear-gradient(135deg, #151315, #1C1719, #26191C)";
+const cardGradient = "linear-gradient(135deg, #151315, #1C1719, #26191C)";
 
 export const card: ViewStyle = {
   borderWidth: 1,
   borderColor: colors.line,
   borderRadius: 12,
+  experimental_backgroundImage: cardGradient,
+};
+
+// For the price of a day and for an example search
+export const smallCard: ViewStyle = {
+  alignItems: "center",
+  justifyContent: "center",
+  borderWidth: 1,
+  borderColor: colors.control,
+  borderRadius: 8,
   experimental_backgroundImage: cardGradient,
 };
 
@@ -34,6 +43,7 @@ export const button: ViewStyle = {
   borderWidth: 1,
   borderColor: colors.control,
   borderRadius: 8,
+  backgroundColor: colors.background,
 };
 
 export const fonts = { regular: "Figtree", bold: "Figtree-Bold" };

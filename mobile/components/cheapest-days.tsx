@@ -18,7 +18,7 @@ import {
 } from "../../web/api/cheapest-days";
 import type { DayPrice, FlightSearch } from "../../web/api/client";
 import { formatPart, formatPrice } from "../../web/api/format";
-import { cardGradient, colors, fonts } from "../theme";
+import { colors, fonts, smallCard } from "../theme";
 import { useIsCalm } from "./plane";
 import { Text } from "./text";
 
@@ -194,16 +194,7 @@ const styles = StyleSheet.create({
   strip: { marginHorizontal: -edge, marginBottom: 16 },
   content: { paddingHorizontal: edge },
   days: { flexDirection: "row", gap },
-  day: {
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    paddingHorizontal: 2,
-    borderWidth: 1,
-    borderColor: colors.control,
-    borderRadius: 8,
-    experimental_backgroundImage: cardGradient,
-  },
+  day: { ...smallCard, gap: 2, paddingHorizontal: 2 },
   empty: { borderWidth: 1, borderColor: colors.line, borderRadius: 8 },
   chosen: { borderWidth: 2, borderColor: colors.red },
   pressed: { opacity: 0.6 },

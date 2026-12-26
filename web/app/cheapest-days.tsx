@@ -54,6 +54,9 @@ function getRoute({ from, to, passengers }: Search) {
   return `${from}-${to}-${passengers}`;
 }
 
+export const smallCardStyle =
+  "press border-control bg-card text-foreground hover:border-accent";
+
 const dayStyle =
   "flex shrink-0 basis-[17%] flex-col items-center justify-center rounded-lg border text-xs max-[22.4rem]:basis-[27%] min-[30rem]:shrink min-[30rem]:basis-full";
 
@@ -181,7 +184,7 @@ export function CheapestDays({
               })}
               onOpen={(address) => open(address, position)}
               aria-current={day.date === chosen || undefined}
-              className={`press ${dayStyle} border-control bg-card text-foreground hover:border-accent aria-[current=true]:border-2 aria-[current=true]:border-red`}
+              className={`${smallCardStyle} ${dayStyle} aria-[current=true]:border-2 aria-[current=true]:border-red`}
             >
               {content}
             </PageLink>
