@@ -9,7 +9,7 @@ export const colors = {
   redPressed: "#A51A2C",
   onRed: "#FFFFFF",
   accent: "#F4808A",
-  line: "rgba(255,255,255,0.10)",
+  line: "rgba(255, 255, 255, 0.1)",
   control: "#7E7276",
   error: "#F5B942",
   cheapest: "#7FD6A8",
