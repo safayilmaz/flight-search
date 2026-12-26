@@ -8,9 +8,9 @@ import {
   Platform,
   StyleSheet,
 } from "react-native";
-import type { Airport, Flight } from "../web/api/client";
-import SearchScreen from "./app/index";
-import { colors } from "./theme";
+import type { Airport, Flight } from "../../web/api/client";
+import SearchScreen from "../app/index";
+import { colors } from "../theme";
 
 const createAirport = (iataCode: string, city: string): Airport => ({
   iataCode,
@@ -200,7 +200,7 @@ const mockFlights = (flights: () => Promise<Response>, getDays = answerDays) =>
 
 // "./app" loads React twice when a terminal on Windows says c: and not C:
 declare const __dirname: string;
-const startApp = () => renderRouter(`${__dirname}/app`);
+const startApp = () => renderRouter(`${__dirname}/../app`);
 
 async function search(
   flights: () => Promise<Response>,
@@ -524,7 +524,7 @@ test.each([
 ])("says that a link %s is broken", async (_, initialUrl) => {
   // React also logs the error
   jest.spyOn(console, "error").mockImplementationOnce(() => {});
-  await renderRouter(`${__dirname}/app`, { initialUrl });
+  await renderRouter(`${__dirname}/../app`, { initialUrl });
   expect(
     screen.getByRole("heading", { name: "Flight not found" }),
   ).toBeOnTheScreen();
