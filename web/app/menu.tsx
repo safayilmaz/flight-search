@@ -18,10 +18,7 @@ export function Menu() {
   ];
 
   return (
-    <nav
-      className="mx-auto flex w-full max-w-5xl gap-6 px-4"
-      suppressHydrationWarning
-    >
+    <nav className="mx-auto flex w-full max-w-5xl gap-6 px-4">
       {links.map(({ address, title, isCurrent }) => (
         <PageLink
           key={address}
