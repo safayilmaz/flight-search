@@ -8,8 +8,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Airport, ApiError, searchFlights } from "../api/client";
-import { sampleSearches } from "../api/format";
+import { type Airport, ApiError, searchFlights } from "../../shared/client";
+import { sampleSearches } from "../../shared/format";
 import { CheapestDays, smallCardStyle, useCheapestDays } from "./cheapest-days";
 import { useAirports } from "./fields";
 import {

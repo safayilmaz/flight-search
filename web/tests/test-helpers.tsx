@@ -7,7 +7,7 @@ import {
 } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, beforeEach, expect, vi } from "vitest";
-import type { Airport, Flight } from "../api/client";
+import type { Airport, Flight } from "../../shared/client";
 
 export const oslo: Airport = {
   iataCode: "OSL",

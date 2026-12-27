@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { getAirports, getFlight, searchFlights } from "./client";
+import { getAirports, getFlight, searchFlights } from "../../shared/client";
 
 const fetchMock = vi.fn<typeof fetch>();
 

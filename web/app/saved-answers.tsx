@@ -1,4 +1,4 @@
-import type { FlightPage, FlightSearch as Search } from "../api/client";
+import type { FlightPage, FlightSearch as Search } from "../../shared/client";
 import { getDirections, getSearchAddress } from "./flight-results";
 import { readSearch } from "./search-query";
 

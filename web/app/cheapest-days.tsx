@@ -4,9 +4,9 @@ import {
   getWeek,
   isCovered,
   loadPeriod,
-} from "../api/cheapest-days";
-import type { DayPrice, FlightSearch as Search } from "../api/client";
-import { formatPart, formatPrice } from "../api/format";
+} from "../../shared/cheapest-days";
+import type { DayPrice, FlightSearch as Search } from "../../shared/client";
+import { formatPart, formatPrice } from "../../shared/format";
 import { type Trip, getDirections, getSearchAddress } from "./flight-results";
 import { PageLink } from "./navigation";
 

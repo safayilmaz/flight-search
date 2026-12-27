@@ -10,12 +10,12 @@ import {
   View,
   useWindowDimensions,
 } from "react-native";
-import type { Airport } from "../../web/api/client";
+import type { Airport } from "../../shared/client";
 import {
   getDateInDays,
   getSampleDate,
   sampleSearches,
-} from "../../web/api/format";
+} from "../../shared/format";
 import { AirportSheet } from "../components/airport-sheet";
 import { DateField } from "../components/date-field";
 import { Landscape } from "../components/landscape";

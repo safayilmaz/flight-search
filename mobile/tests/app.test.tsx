@@ -8,7 +8,7 @@ import {
   Platform,
   StyleSheet,
 } from "react-native";
-import type { Airport, Flight } from "../../web/api/client";
+import type { Airport, Flight } from "../../shared/client";
 import SearchScreen from "../app/index";
 import { colors } from "../theme";
 

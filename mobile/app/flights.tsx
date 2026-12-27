@@ -13,8 +13,8 @@ import {
   type FlightPage,
   type FlightSearch,
   searchFlights,
-} from "../../web/api/client";
-import { formatDay, getErrorText, sorts } from "../../web/api/format";
+} from "../../shared/client";
+import { formatDay, getErrorText, sorts } from "../../shared/format";
 import { CheapestDays } from "../components/cheapest-days";
 import { FlightCard } from "../components/flight-card";
 import { Landscape } from "../components/landscape";
