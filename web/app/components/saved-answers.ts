@@ -2,7 +2,7 @@ import type {
   FlightPage,
   FlightSearch as Search,
 } from "../../../shared/client";
-import { getDirections, getSearchAddress } from "./flight-results";
+import { getDirections, getSearchAddress } from "./search-query";
 import { readSearch } from "./search-query";
 
 export let savedAnswers: Record<string, Result | undefined> = {};

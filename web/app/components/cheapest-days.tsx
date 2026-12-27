@@ -7,7 +7,7 @@ import {
 } from "../../../shared/cheapest-days";
 import type { DayPrice, FlightSearch as Search } from "../../../shared/client";
 import { formatPart, formatPrice } from "../../../shared/format";
-import { type Trip, getDirections, getSearchAddress } from "./flight-results";
+import { type Trip, getDirections, getSearchAddress } from "./search-query";
 import { PageLink } from "./navigation";
 
 let savedPeriods: Record<string, Period | undefined> = {};

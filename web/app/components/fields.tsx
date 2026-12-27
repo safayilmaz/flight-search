@@ -10,9 +10,6 @@ import { type Airport, getAirports } from "../../../shared/client";
 import { filterAirports } from "../../../shared/format";
 import { Loading, PlaneIcon } from "./plane";
 
-// The tests read it from here
-export { filterAirports };
-
 type FieldProps = { name: string; label: string; error?: string };
 
 export function Field({

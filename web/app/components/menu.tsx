@@ -29,7 +29,6 @@ export function Menu() {
           {title}
         </PageLink>
       ))}
-      b
     </nav>
   );
 }
