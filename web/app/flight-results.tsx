@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import type { Flight, FlightSearch as Search } from "../api/client";
+import type { Flight, FlightSearch as Search } from "../../shared/client";
 import {
   formatDay,
   formatDuration,
@@ -9,7 +9,7 @@ import {
   getErrorText,
   getSeatText,
   sorts,
-} from "../api/format";
+} from "../../shared/format";
 import { ErrorText } from "./fields";
 import { PageLink, openAddress } from "./navigation";
 

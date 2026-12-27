@@ -1,5 +1,5 @@
 import type { Trip } from "./flight-results";
-import type { FlightSearch as Search } from "../api/client";
+import type { FlightSearch as Search } from "../../shared/client";
 
 export function readSearch(query: string, tomorrow: string): Trip | null {
   const params = new URLSearchParams(query);

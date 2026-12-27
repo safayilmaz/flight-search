@@ -12,8 +12,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "format": "prettier --write . --ignore-path ../.gitignore",
-    "format:check": "prettier --check . --ignore-path ../.gitignore"
+    "format": "prettier --write . --ignore-path ../.gitignore ../shared",
+    "format:check": "prettier --check . --ignore-path ../.gitignore ../shared"
   },
   "dependencies": {
     "next": "16.5.3",

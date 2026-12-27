@@ -11,6 +11,7 @@ Flight search for a made-up airline: website, mobile app and API. Built with .NE
 | `web` | The website | Next.js, React, TypeScript, Tailwind CSS |
 | `web/e2e` | Tests the website in a real browser | Playwright, axe |
 | `mobile` | The app for iPhone and Android, so far only tried on an iPhone | Expo, React Native, TypeScript |
+| `shared` | The code for the API, dates and prices that the website and the app both use | TypeScript |
 | `api/src/Flights.Api` | Finds airports and flights for the website, the mobile app and AI apps | .NET 10, ASP.NET Core, EF Core, PostgreSQL, MCP |
 | `api/src/Flights.Generator` | Creates the sample flights | .NET 10, EF Core |
 | `api/tests` | Tests the API and the sample flights | xUnit |

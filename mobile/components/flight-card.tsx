@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { SymbolView } from "expo-symbols";
 import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
-import type { Flight } from "../../web/api/client";
-import { formatDuration, formatPrice, getSeatText } from "../../web/api/format";
+import type { Flight } from "../../shared/client";
+import { formatDuration, formatPrice, getSeatText } from "../../shared/format";
 import { card, colors, fonts } from "../theme";
 import { Text } from "./text";
 

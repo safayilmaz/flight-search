@@ -1,13 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
-import type { Airport, Flight } from "../../web/api/client";
+import type { Airport, Flight } from "../../shared/client";
 import {
   demoText,
   formatDay,
   formatDuration,
   formatPrice,
   formatTimeZone,
-} from "../../web/api/format";
+} from "../../shared/format";
 import { Landscape } from "../components/landscape";
 import { Text } from "../components/text";
 import { button, card, colors, fonts } from "../theme";

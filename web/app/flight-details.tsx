@@ -1,7 +1,12 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { type Airport, ApiError, type Flight, getFlight } from "../api/client";
+import {
+  type Airport,
+  ApiError,
+  type Flight,
+  getFlight,
+} from "../../shared/client";
 import {
   demoText,
   formatDay,
@@ -9,7 +14,7 @@ import {
   formatPrice,
   formatTimeZone,
   getSeatText,
-} from "../api/format";
+} from "../../shared/format";
 import {
   Failure,
   NotFound,

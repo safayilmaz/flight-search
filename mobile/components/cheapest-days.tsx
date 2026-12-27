@@ -15,9 +15,9 @@ import {
   getWeek,
   isCovered,
   loadPeriod,
-} from "../../web/api/cheapest-days";
-import type { DayPrice, FlightSearch } from "../../web/api/client";
-import { formatPart, formatPrice } from "../../web/api/format";
+} from "../../shared/cheapest-days";
+import type { DayPrice, FlightSearch } from "../../shared/client";
+import { formatPart, formatPrice } from "../../shared/format";
 import { colors, fonts, smallCard } from "../theme";
 import { useIsCalm } from "./plane";
 import { Text } from "./text";

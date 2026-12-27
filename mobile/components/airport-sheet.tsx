@@ -10,8 +10,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { type Airport, getAirports } from "../../web/api/client";
-import { filterAirports } from "../../web/api/format";
+import { type Airport, getAirports } from "../../shared/client";
+import { filterAirports } from "../../shared/format";
 import { ErrorText, Text } from "./text";
 import { colors, fonts } from "../theme";
 
