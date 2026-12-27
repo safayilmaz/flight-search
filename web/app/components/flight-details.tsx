@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   type Airport,
   ApiError,
@@ -15,81 +15,16 @@ import {
   formatTimeZone,
   getSeatText,
 } from "../../../shared/format";
-import {
-  Failure,
-  NotFound,
-  getSearchAddress,
-  pageStyle,
-  secondaryStyle,
-} from "./flight-results";
-import { FlightSearch } from "./flight-search";
-import { HowItWorks } from "./how-it-works";
+import { Failure, NotFound, pageStyle, secondaryStyle } from "./flight-results";
 import { wait } from "./intro";
-import { PageLink, openAddress, useAddress } from "./navigation";
+import { PageLink, openAddress } from "./navigation";
 import { Loading, planeTime } from "./plane";
 import { findSavedFlight } from "./saved-answers";
+import { getSearchAddress } from "./search-query";
 
 type Answer = { flight?: Flight; error?: unknown };
 
-export function CurrentPage(dates: { tomorrow: string; sampleDate: string }) {
-  const { pathname, query } = useAddress();
-  const shownPath = useRef(pathname);
-  const flightId = /^\/flights\/([^/]+)$/.exec(pathname)?.[1];
-
-  useLayoutEffect(() => {
-    if (shownPath.current === pathname) {
-      return;
-    }
-
-    // The link that had the focus is gone
-    const flightLink = [
-      ...document.querySelectorAll<HTMLAnchorElement>("main a"),
-    ].find((link) => link.pathname === shownPath.current);
-    const heading = document.querySelector("h1");
-    heading?.setAttribute("tabindex", "-1");
-    const target = pathname === "/" && flightLink ? flightLink : heading;
-    target?.focus({ preventScroll: true });
-    shownPath.current = pathname;
-  }, [pathname]);
-
-  if (pathname === "/") {
-    return (
-      <>
-        <title>Flight search</title>
-        <FlightSearch {...dates} />
-      </>
-    );
-  }
-
-  if (pathname === "/how-it-works") {
-    return (
-      <>
-        <title>How it works</title>
-        <HowItWorks />
-      </>
-    );
-  }
-
-  if (flightId) {
-    return (
-      <>
-        <title>Flight details</title>
-        <FlightDetails key={flightId} id={flightId} query={query} />
-      </>
-    );
-  }
-
-  return (
-    <main className={`${pageStyle} flex flex-col`}>
-      <title>Page not found</title>
-      <NotFound title="Page not found">
-        This page doesn&apos;t exist or has moved.
-      </NotFound>
-    </main>
-  );
-}
-
-function FlightDetails({ id, query }: { id: string; query: string }) {
+export function FlightDetails({ id, query }: { id: string; query: string }) {
   const search = new URLSearchParams(query);
   const passengers = Number(search.get("passengers") ?? 1);
   const savedFlight = findSavedFlight(id, query);

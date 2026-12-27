@@ -17,9 +17,6 @@ import {
   FlightRow,
   SortLinks,
   Summary,
-  type Trip,
-  getDirections,
-  getSearchAddress,
   pageStyle,
   primaryStyle,
 } from "./flight-results";
@@ -27,7 +24,14 @@ import { Intro, wait } from "./intro";
 import { PageLink, openAddress, useAddress } from "./navigation";
 import { Loading, planeTime } from "./plane";
 import { SearchFields } from "./search-fields";
-import { getOrders, isReturnTooEarly, readSearch } from "./search-query";
+import {
+  getOrders,
+  isReturnTooEarly,
+  readSearch,
+  type Trip,
+  getDirections,
+  getSearchAddress,
+} from "./search-query";
 import { type Result, hasFlights, save, savedAnswers } from "./saved-answers";
 
 const planeHeight = 220;

@@ -1,6 +1,6 @@
 import { fireEvent, screen, within } from "@testing-library/react";
 import { expect, test } from "vitest";
-import { filterAirports } from "../app/components/fields";
+import { filterAirports } from "../../shared/format";
 import {
   oslo,
   newYork,

@@ -1,7 +1,6 @@
 "use client";
 
 import type { ComponentProps, ReactNode } from "react";
-import type { Flight, FlightSearch as Search } from "../../../shared/client";
 import {
   formatDay,
   formatDuration,
@@ -12,9 +11,8 @@ import {
 } from "../../../shared/format";
 import { ErrorText } from "./fields";
 import { PageLink, openAddress } from "./navigation";
-
-// The API knows only one direction, so a round trip is two searches
-export type Trip = Search & { returnDate?: string };
+import { type Trip, getSearchAddress } from "./search-query";
+import type { Flight } from "../../../shared/client";
 
 export const pageStyle =
   "mx-auto w-full max-w-5xl grow px-4 pt-4 pb-10 sm:pt-8 sm:pb-16";
@@ -50,28 +48,6 @@ export function SortLinks({ search }: { search: Trip }) {
       ))}
     </nav>
   );
-}
-
-export function getSearchAddress(search: Trip, path = "/") {
-  const { from, to, date, returnDate, passengers = 1, sort } = search;
-  const query = new URLSearchParams({
-    from,
-    to,
-    date,
-    ...(returnDate !== undefined && { returnDate }),
-    passengers: String(passengers),
-    ...(sort && { sort }),
-  });
-  return `${path}?${query}`;
-}
-
-export function getDirections({ returnDate, ...search }: Trip): Search[] {
-  if (returnDate === undefined) {
-    return [search];
-  }
-
-  const { from, to } = search;
-  return [search, { ...search, from: to, to: from, date: returnDate }];
 }
 
 // No count: the flights of this day are still loading
