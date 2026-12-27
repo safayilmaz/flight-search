@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
 import { type ReactNode, Suspense } from "react";
-import { Landscape } from "./landscape";
-import { Menu } from "./menu";
+import { Landscape } from "./components/landscape";
+import { Menu } from "./components/menu";
 import "./globals.css";
 
 const figtree = Figtree({ subsets: ["latin"] });

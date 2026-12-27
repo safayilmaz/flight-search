@@ -6,8 +6,8 @@ import {
   useRef,
   useState,
 } from "react";
-import { type Airport, getAirports } from "../../shared/client";
-import { filterAirports } from "../../shared/format";
+import { type Airport, getAirports } from "../../../shared/client";
+import { filterAirports } from "../../../shared/format";
 import { Loading, PlaneIcon } from "./plane";
 
 // The tests read it from here

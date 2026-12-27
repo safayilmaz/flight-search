@@ -6,7 +6,7 @@ import {
   ApiError,
   type Flight,
   getFlight,
-} from "../../shared/client";
+} from "../../../shared/client";
 import {
   demoText,
   formatDay,
@@ -14,7 +14,7 @@ import {
   formatPrice,
   formatTimeZone,
   getSeatText,
-} from "../../shared/format";
+} from "../../../shared/format";
 import {
   Failure,
   NotFound,
