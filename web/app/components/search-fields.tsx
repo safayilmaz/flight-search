@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { addDays } from "../../../shared/format";
-import { AirportFields, Field, controlProps } from "./fields";
-import type { Trip } from "./search-query";
+import { AirportFields } from "./airport-fields";
+import { Field, controlProps } from "./fields";
+import { Trip } from "./search-query";
 
 export function SearchFields({
   search,
