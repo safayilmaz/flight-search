@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { expect, test, vi } from "vitest";
-import { proxy } from "./proxy";
+import { proxy } from "../proxy";
 
 test("allows only our own scripts and requests to the API", () => {
   vi.stubEnv("NEXT_PUBLIC_API_URL", "https://api.example.com");

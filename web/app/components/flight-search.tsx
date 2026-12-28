@@ -1,5 +1,3 @@
-"use client";
-
 import {
   type SubmitEvent,
   Fragment,
@@ -11,7 +9,7 @@ import {
 import { type Airport, ApiError, searchFlights } from "../../../shared/client";
 import { sampleSearches } from "../../../shared/format";
 import { CheapestDays, smallCardStyle, useCheapestDays } from "./cheapest-days";
-import { useAirports } from "./fields";
+import { useAirports } from "./airport-fields";
 import {
   Failure,
   FlightRow,
@@ -20,9 +18,9 @@ import {
   pageStyle,
   primaryStyle,
 } from "./flight-results";
-import { Intro, wait } from "./intro";
+import { Intro } from "./intro";
 import { PageLink, openAddress, useAddress } from "./navigation";
-import { Loading, planeTime } from "./plane";
+import { Loading, planeTime, wait } from "./plane";
 import { SearchFields } from "./search-fields";
 import {
   getOrders,

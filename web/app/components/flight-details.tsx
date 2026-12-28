@@ -1,5 +1,3 @@
-"use client";
-
 import { useEffect, useState } from "react";
 import {
   type Airport,
@@ -16,9 +14,8 @@ import {
   getSeatText,
 } from "../../../shared/format";
 import { Failure, NotFound, pageStyle, secondaryStyle } from "./flight-results";
-import { wait } from "./intro";
 import { PageLink, openAddress } from "./navigation";
-import { Loading, planeTime } from "./plane";
+import { Loading, planeTime, wait } from "./plane";
 import { findSavedFlight } from "./saved-answers";
 import { getSearchAddress } from "./search-query";
 

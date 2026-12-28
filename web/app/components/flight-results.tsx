@@ -1,6 +1,4 @@
-"use client";
-
-import type { ComponentProps, ReactNode } from "react";
+import { ComponentProps, ReactNode } from "react";
 import {
   formatDay,
   formatDuration,
@@ -11,8 +9,8 @@ import {
 } from "../../../shared/format";
 import { ErrorText } from "./fields";
 import { PageLink, openAddress } from "./navigation";
-import { type Trip, getSearchAddress } from "./search-query";
-import type { Flight } from "../../../shared/client";
+import { Trip, getSearchAddress } from "./search-query";
+import { Flight } from "../../../shared/client";
 
 export const pageStyle =
   "mx-auto w-full max-w-5xl grow px-4 pt-4 pb-10 sm:pt-8 sm:pb-16";

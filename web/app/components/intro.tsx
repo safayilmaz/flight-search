@@ -1,5 +1,3 @@
-"use client";
-
 import {
   Fragment,
   type ReactNode,
@@ -8,7 +6,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { loadAirports } from "./fields";
+import { loadAirports } from "./airport-fields";
+import { wait } from "./plane";
 
 // x, y, radius
 const cloud = [
@@ -29,9 +28,6 @@ const cloud = [
 ];
 
 const sun = { x: 175, y: -205 };
-
-export const wait = (milliseconds: number) =>
-  new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 export function Intro() {
   // Only true for the HTML from the server, so a link inside the site never starts it

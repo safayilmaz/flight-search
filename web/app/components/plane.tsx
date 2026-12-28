@@ -3,6 +3,9 @@ import { type ReactNode, useEffect, useState } from "react";
 // Long enough to see the plane
 export const planeTime = 600;
 
+export const wait = (milliseconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
 export function Loading({
   isSmall = false,
   children,
