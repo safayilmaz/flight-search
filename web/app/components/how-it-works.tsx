@@ -182,34 +182,22 @@ export function HowItWorks() {
       </section>
 
       <section className="mt-16 max-w-2xl">
-        <h2 className="text-2xl font-bold tracking-tight">
-          Automated tests and checks
-        </h2>
-        <p className="mt-3">These run for every change:</p>
-        <ul className="mt-3 grid list-disc gap-2 pl-5 marker:text-muted">
-          <li>
-            More than 150 tests check the API with a real PostgreSQL database.
-          </li>
-          <li>
-            More than 20 tests use the website in a real browser, also on a
-            phone screen and with only a keyboard.
-          </li>
-          <li>More than 60 tests check the code of the website.</li>
-          <li>
-            More than 20 tests check the mobile app, each one for iPhone and for
-            Android.
-          </li>
-          <li>
-            An accessibility scan with axe checks the pages of the website.
-          </li>
-          <li>
-            The code is checked for style and type errors, and for passwords
-            left in it by mistake. The packages are checked for serious known
-            security problems.
-          </li>
-        </ul>
+        <h2 className="text-2xl font-bold tracking-tight">How it is tested</h2>
         <p className="mt-3">
-          The live API is updated only when everything passes.
+          GitHub Actions runs over 250 automated tests for the API, website and
+          mobile app on every pull request and every push to main.
+        </p>
+        <p className="mt-3">
+          The API is tested with xUnit, and some of the tests use a real
+          PostgreSQL database. They cover flight searches, prices, available
+          seats and time zone changes. The website is tested with Vitest and
+          Playwright, including mobile layouts and keyboard navigation. The
+          mobile app uses Jest with separate iOS and Android setups.
+        </p>
+        <p className="mt-3">
+          Other checks look for accessibility problems with axe, exposed secrets
+          and known vulnerabilities in the packages. API changes are deployed to
+          AWS Lambda only after everything passes.
         </p>
       </section>
 
